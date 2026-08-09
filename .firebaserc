@@ -1,5 +1,15 @@
 {
   "projects": {
     "default": "atc-inc"
-  }
+  },
+  "targets": {
+    "atc-inc": {
+      "hosting": {
+        "main": [
+          "itsamitkr"
+        ]
+      }
+    }
+  },
+  "etags": {}
 }

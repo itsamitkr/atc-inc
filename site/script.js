@@ -5,6 +5,16 @@
     "WELL-ARCHITECTED", "SOC 2", "FEDRAMP", "PROTECTED B"
   ];
 
+  // "Available for" always points to the upcoming quarter, one ahead of today's.
+  const now = new Date();
+  const nextQuarter = Math.floor(now.getMonth() / 3) + 2;
+  const quarterLabel = nextQuarter > 4
+    ? `Q${nextQuarter - 4} ${now.getFullYear() + 1}`
+    : `Q${nextQuarter} ${now.getFullYear()}`;
+  document.querySelectorAll('#badge-quarter, #console-quarter').forEach((el) => {
+    el.textContent = quarterLabel;
+  });
+
   const ticker = document.getElementById('ticker');
   if (ticker) {
     const items = TICKER_ITEMS.concat(TICKER_ITEMS);
@@ -36,5 +46,15 @@
 
       submitBtn.textContent = "sent() — I'll reply within 2 business days";
     });
+  }
+
+  const heroBg = document.querySelector('.hero-bg');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (heroBg && !reduceMotion) {
+    const update = () => {
+      heroBg.style.transform = `translate3d(0, ${window.scrollY * 0.18}px, 0)`;
+    };
+    window.addEventListener('scroll', update, { passive: true });
+    update();
   }
 })();

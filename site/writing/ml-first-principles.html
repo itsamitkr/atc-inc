@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Machine Learning from First Principles — Amit Kumar</title>
+<meta name="description" content="A working reference for engineers who can read code but have not yet built a model. The mathematics of learning, the discipline of data, modern network architecture, and running models in production.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: #E7E3D9; overflow-x: hidden; }
+  a { color: #9A4A25; text-decoration: none; border-bottom: 1px solid rgba(154,74,37,0.35); }
+  a:hover { color: #7A3A1C; border-bottom-color: #7A3A1C; }
+  sup a { border-bottom: none; }
+  img, svg { max-width: 100%; }
+  code { overflow-wrap: anywhere; }
+
+  /* Wide diagrams and matrix tables pan sideways rather than shrink to unreadable. */
+  .figscroll, .tblscroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .figscroll > svg { display: block; width: 100%; height: auto; }
+
+  /* Contents fills column-wise, so it collapses to one correctly-ordered list when narrow. */
+  .toc {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: repeat(5, auto);
+    grid-auto-flow: column;
+    gap: 0 40px;
+    font: 400 13px/1.9 'IBM Plex Sans', sans-serif;
+  }
+
+  @media (max-width: 900px) {
+    .doc-page {
+      max-width: none !important;
+      margin: 0 !important;
+      padding: 34px 22px 48px !important;
+      box-shadow: none !important;
+    }
+    .doc-page h1 { font-size: 38px !important; }
+    .toc {
+      grid-auto-flow: row !important;
+      grid-template-columns: 1fr !important;
+      grid-template-rows: auto !important;
+    }
+    .doc-page div[style*="repeat(3,1fr)"],
+    .doc-page div[style*="repeat(4,1fr)"],
+    .doc-page div[style*="1fr 1fr"]:not([style*="px 1fr"]) { grid-template-columns: 1fr !important; }
+    .doc-page div[style*="column-count:2"] { column-count: 1 !important; }
+    .doc-page div[style*="space-between"] { flex-wrap: wrap !important; }
+    .doc-page div[style*="align-items:baseline"] { flex-wrap: wrap !important; }
+    .tblscroll div[style*="px 1fr"] { min-width: 540px !important; }
+  }
+
+  @media (max-width: 740px) {
+    .figscroll > svg { min-width: 660px; }
+    /* Pinned edge fade + a written cue, so a cropped diagram reads as pannable. */
+    .figscroll, .tblscroll {
+      background: linear-gradient(to left, rgba(26,25,23,0.13), rgba(26,25,23,0) 28px) right center / 100% 100% no-repeat;
+    }
+    .doc-page figcaption::before {
+      content: "\2194  swipe the diagram";
+      display: block;
+      font: 500 9px/1 'IBM Plex Mono', monospace;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #9A4A25;
+      margin-bottom: 9px;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .doc-page { padding: 26px 16px 40px !important; }
+    .doc-page h1 { font-size: 30px !important; line-height: 1.05 !important; letter-spacing: -0.02em !important; }
+    .doc-page header > p { font-size: 16px !important; }
+    .doc-page h2 { font-size: 23px !important; }
+    .doc-page h3 { font-size: 16px !important; }
+    .doc-page section { margin-top: 40px !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="doc-page" style="font-family:'IBM Plex Sans',system-ui,sans-serif;color:#1A1917;-webkit-font-smoothing:antialiased;max-width:8.5in;margin:40px auto;padding:0.8in;background:#FFFDF8;box-shadow:0 1px 3px rgba(0,0,0,0.08);">
+<p style="margin:0 0 32px"><a href="../index.html#writing" style="font:500 12px/1 'IBM Plex Mono',monospace;letter-spacing:0.05em;text-transform:uppercase">&larr; amitkumar.dev</a></p>
+
+
+
+<header style="border-top:3px solid #1A1917;padding-top:18px;margin-bottom:44px;break-inside:avoid">
+  
+  
+  <h1 style="font:600 56px/0.98 'IBM Plex Sans',sans-serif;letter-spacing:-0.035em;margin:0 0 18px">Machine Learning<br>from first principles</h1><p style="font:300 19px/1.5 'IBM Plex Sans',sans-serif;color:#4A4741;margin:0 0 30px;max-width:34em">A working reference for engineers who can read code but have not yet built a model. Covers the mathematics of learning, the discipline of data, the architecture of modern networks, and the operational reality of running models in production.</p>
+</header>
+
+<nav style="margin-bottom:52px;break-inside:avoid">
+  <div style="font:500 10px/1 'IBM Plex Mono',monospace;letter-spacing:0.16em;text-transform:uppercase;color:#8A867E;border-bottom:1px solid #1A1917;padding-bottom:8px;margin-bottom:16px">Contents</div>
+  <div class="toc">
+    <div style="display:flex;gap:14px;border-bottom:1px dotted #DCD7CC"><span style="font:500 11px/1.9 'IBM Plex Mono',monospace;color:#9A4A25;min-width:22px">00</span><span>Orientation — what learning means</span></div>
+    <div style="display:flex;gap:14px;border-bottom:1px dotted #DCD7CC"><span style="font:500 11px/1.9 'IBM Plex Mono',monospace;color:#9A4A25;min-width:22px">01</span><span>Data — features, scaling, encoding</span></div>
+    <div style="display:flex;gap:14px;border-bottom:1px dotted #DCD7CC"><span style="font:500 11px/1.9 'IBM Plex Mono',monospace;color:#9A4A25;min-width:22px">02</span><span>Models — regression to ensembles</span></div>
+    <div style="display:flex;gap:14px;border-bottom:1px dotted #DCD7CC"><span style="font:500 11px/1.9 'IBM Plex Mono',monospace;color:#9A4A25;min-width:22px">03</span><span>Evaluation — metrics that matter</span></div>
+    <div style="display:flex;gap:14px;border-bottom:1px dotted #DCD7CC"><span style="font:500 11px/1.9 'IBM Plex Mono',monospace;color:#9A4A25;min-width:22px">04</span><span>Generalization &amp; regularization</span></div>
+    <div style="display:flex;gap:14px;border-bottom:1px dotted #DCD7CC"><span style="font:500 11px/1.9 'IBM Plex Mono',monospace;color:#9A4A25;min-width:22px">05</span><span>Deep learning &amp; representations</span></div>
+    <div style="display:flex;gap:14px;border-bottom:1px dotted #DCD7CC"><span style="font:500 11px/1.9 'IBM Plex Mono',monospace;color:#9A4A25;min-width:22px">06</span><span>Language models &amp; transformers</span></div>
+    <div style="display:flex;gap:14px;border-bottom:1px dotted #DCD7CC"><span style="font:500 11px/1.9 'IBM Plex Mono',monospace;color:#9A4A25;min-width:22px">07</span><span>Production systems &amp; MLOps</span></div>
+    <div style="display:flex;gap:14px;border-bottom:1px dotted #DCD7CC"><span style="font:500 11px/1.9 'IBM Plex Mono',monospace;color:#9A4A25;min-width:22px">08</span><span>Fairness, projects, case studies</span></div>
+    <div style="display:flex;gap:14px;border-bottom:1px dotted #DCD7CC"><span style="font:500 11px/1.9 'IBM Plex Mono',monospace;color:#9A4A25;min-width:22px">—</span><span>Glossary &amp; sources</span></div>
+  </div>
+</nav>
+
+<section style="break-before:auto">
+  <div style="display:flex;align-items:baseline;gap:16px;border-bottom:2px solid #1A1917;padding-bottom:10px;margin-bottom:24px">
+    <span style="font:600 11px/1 'IBM Plex Mono',monospace;letter-spacing:0.14em;color:#9A4A25">PART 00</span>
+    <h2 style="font:600 30px/1.1 'IBM Plex Sans',sans-serif;letter-spacing:-0.02em;margin:0">Orientation</h2>
+  </div>
+
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 14px">Conventional software encodes rules a person wrote down. Machine learning inverts that: you supply examples of inputs paired with correct outputs, and an optimization procedure searches for the rules. The output of that search is a <strong style="font-weight:600">model</strong> — a set of numbers (weights) that, combined with a fixed arithmetic recipe, turns new inputs into predictions.</p>
+
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 22px">Everything else in this guide is detail hanging off that one idea. The detail matters enormously, because the search only finds what the data contains, and it will happily find patterns you did not intend.</p>
+
+  <div style="border:1px solid #DCD7CC;background:#FFFDF8;padding:20px 22px;margin:0 0 26px;break-inside:avoid">
+    <div style="font:500 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.14em;text-transform:uppercase;color:#9A4A25;margin-bottom:12px">The three learning regimes</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:20px">
+      <div>
+        <div style="font:600 14px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:5px">Supervised</div>
+        <div style="font:400 12.5px/1.55 'IBM Plex Sans',sans-serif;color:#4A4741">Every example carries a label. The model learns input → label. Covers regression (continuous output) and classification (discrete output). Most of this guide.</div>
+      </div>
+      <div>
+        <div style="font:600 14px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:5px">Unsupervised</div>
+        <div style="font:400 12.5px/1.55 'IBM Plex Sans',sans-serif;color:#4A4741">No labels. The model finds structure: clusters, low-dimensional coordinates, density estimates. Used for segmentation, anomaly detection, and pre-training.</div>
+      </div>
+      <div>
+        <div style="font:600 14px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:5px">Reinforcement</div>
+        <div style="font:400 12.5px/1.55 'IBM Plex Sans',sans-serif;color:#4A4741">No fixed labels; an agent acts, receives reward, and adjusts policy. Used in control, game play, and post-training alignment of language models.</div>
+      </div>
+    </div>
+  </div>
+
+  <h3 style="font:600 17px/1.25 'IBM Plex Sans',sans-serif;letter-spacing:-0.01em;margin:0 0 10px">Do not start with machine learning</h3>
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 14px">Before training anything, write the dumbest rule that could work. If <code style="font:500 12.5px/1 'IBM Plex Mono',monospace;background:#F0EDE4;padding:2px 5px;border-radius:2px">contains("wire transfer") → flag</code> catches most of the fraud, you have a baseline, a working data pipeline, and evidence about whether the signal exists at all. A heuristic that solves 90% of the problem often makes the ML version an expensive way to buy the last 10%.</p>
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 24px">The heuristic also becomes the number your model has to beat. Without it, teams routinely ship models that are worse than a single <code style="font:500 12.5px/1 'IBM Plex Mono',monospace;background:#F0EDE4;padding:2px 5px;border-radius:2px">if</code> statement and never find out.</p>
+
+  <figure style="border:1px solid #DCD7CC;background:#FFFDF8;padding:22px;margin:0 0 12px;break-inside:avoid">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:18px">
+      <span style="font:600 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.14em;text-transform:uppercase;color:#9A4A25">Figure 01</span>
+      <span style="font:400 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.1em;text-transform:uppercase;color:#8A867E">Lifecycle — the loop, not the line</span>
+    </div>
+    <div class="figscroll"><svg viewBox="0 0 700 200" style="width:100%;height:auto;display:block" role="img" aria-label="Seven-phase machine learning lifecycle shown as a loop">
+      <g font-family="IBM Plex Mono, monospace" font-size="9" letter-spacing="0.5">
+        <g stroke="#1A1917" stroke-width="1" fill="#FAF8F3">
+          <rect x="8" y="52" width="86" height="46"></rect>
+          <rect x="106" y="52" width="86" height="46"></rect>
+          <rect x="204" y="52" width="86" height="46"></rect>
+          <rect x="302" y="52" width="86" height="46"></rect>
+          <rect x="400" y="52" width="86" height="46"></rect>
+          <rect x="498" y="52" width="86" height="46"></rect>
+          <rect x="596" y="52" width="86" height="46"></rect>
+        </g>
+        <g fill="#9A4A25" font-weight="600" font-size="8">
+          <text x="16" y="66">01</text><text x="114" y="66">02</text><text x="212" y="66">03</text><text x="310" y="66">04</text><text x="408" y="66">05</text><text x="506" y="66">06</text><text x="604" y="66">07</text>
+        </g>
+        <g fill="#1A1917" font-family="IBM Plex Sans, sans-serif" font-size="11" font-weight="500">
+          <text x="16" y="84">Goal</text>
+          <text x="114" y="84">Collect</text>
+          <text x="212" y="84">Prepare</text>
+          <text x="310" y="84">Develop</text>
+          <text x="408" y="84">Evaluate</text>
+          <text x="506" y="84">Deploy</text>
+          <text x="604" y="84">Monitor</text>
+        </g>
+        <g stroke="#1A1917" stroke-width="1" fill="none">
+          <path d="M94 75 L104 75 M100 71 L104 75 L100 79"></path>
+          <path d="M192 75 L202 75 M198 71 L202 75 L198 79"></path>
+          <path d="M290 75 L300 75 M296 71 L300 75 L296 79"></path>
+          <path d="M388 75 L398 75 M394 71 L398 75 L394 79"></path>
+          <path d="M486 75 L496 75 M492 71 L496 75 L492 79"></path>
+          <path d="M584 75 L594 75 M590 71 L594 75 L590 79"></path>
+        </g>
+        <path d="M639 98 L639 150 L51 150 L51 98" stroke="#9A4A25" stroke-width="1" stroke-dasharray="3 3" fill="none"></path>
+        <path d="M47 106 L51 98 L55 106" stroke="#9A4A25" stroke-width="1" fill="none"></path>
+        <text x="290" y="145" fill="#9A4A25" font-size="9" letter-spacing="1">DRIFT · NEW DATA · CHANGED GOAL</text>
+        <path d="M345 22 L345 48" stroke="#17667F" stroke-width="1" stroke-dasharray="2 2" fill="none"></path>
+        <text x="238" y="18" fill="#17667F" font-size="9" letter-spacing="1">MOST OF THE WORK LIVES IN 02–03</text>
+        <path d="M148 30 L148 48 M244 30 L244 48" stroke="#17667F" stroke-width="1" stroke-dasharray="2 2" fill="none"></path>
+      </g>
+    </svg></div>
+    <figcaption style="font:400 11px/1.5 'IBM Plex Sans',sans-serif;color:#6B6862;margin-top:16px;border-top:1px solid #EBE7DD;padding-top:10px">Phase 07 feeds back into 01. A model is not finished when it ships; a deployed model degrades as the world it was trained on moves away from it. Phases 02 and 03 — collection and preparation — consume the majority of engineering time on almost every real project.</figcaption>
+  </figure>
+</section>
+
+<section style="break-before:page;margin-top:56px">
+  <div style="display:flex;align-items:baseline;gap:16px;border-bottom:2px solid #1A1917;padding-bottom:10px;margin-bottom:24px">
+    <span style="font:600 11px/1 'IBM Plex Mono',monospace;letter-spacing:0.14em;color:#9A4A25">PART 01</span>
+    <h2 style="font:600 30px/1.1 'IBM Plex Sans',sans-serif;letter-spacing:-0.02em;margin:0">Data</h2>
+  </div>
+
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 14px">A model never sees your database. It sees a <strong style="font-weight:600">feature vector</strong>: a fixed-length array of floating-point numbers representing one example. Every string, timestamp, image, and category has to be turned into numbers before training begins, and the quality of that translation determines the ceiling on model performance more than the choice of algorithm does.</p>
+
+  <div style="background:#F5F2EA;border-left:2px solid #1A1917;padding:14px 18px;margin:0 0 22px;font:400 13px/1.6 'IBM Plex Sans',sans-serif;color:#2A2825;break-inside:avoid"><code style="font:500 12px/1 'IBM Plex Mono',monospace">{ price: 20000, color: "red", listed: "2024-03-11" }</code><br><span style="color:#8A867E">↓ transform</span><br><code style="font:500 12px/1 'IBM Plex Mono',monospace">[0.42, 1.0, 0.0, 0.0, 0.19]</code> &nbsp;<span style="color:#6B6862;font-size:11.5px">— scaled price, one-hot colour, days-since-listing</span></div>
+
+  <h3 style="font:600 17px/1.25 'IBM Plex Sans',sans-serif;letter-spacing:-0.01em;margin:0 0 10px">1.1 Normalization</h3>
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 14px">Gradient descent takes steps proportional to feature magnitude. If one feature ranges 0–1 and another 0–100,000,000, the loss surface becomes a narrow ravine: the optimizer oscillates across the steep axis while barely moving along the shallow one. Scaling features into comparable ranges makes convergence faster and more stable, and avoids floating-point overflow that produces <code style="font:500 12.5px/1 'IBM Plex Mono',monospace;background:#F0EDE4;padding:2px 5px;border-radius:2px">NaN</code> weights.</p>
+
+  <figure style="border:1px solid #DCD7CC;background:#FFFDF8;padding:22px;margin:0 0 20px;break-inside:avoid">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:18px">
+      <span style="font:600 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.14em;text-transform:uppercase;color:#9A4A25">Figure 02</span>
+      <span style="font:400 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.1em;text-transform:uppercase;color:#8A867E">Four scalings, four distributions</span>
+    </div>
+    <div class="figscroll"><svg viewBox="0 0 700 150" style="width:100%;height:auto;display:block" role="img" aria-label="Comparison of linear scaling, clipping, log scaling and z-score normalization">
+      <g font-family="IBM Plex Mono, monospace" font-size="8.5" letter-spacing="0.4">
+        <g stroke="#DCD7CC" stroke-width="1" fill="none">
+          <path d="M14 100 L164 100 M14 40 L14 100"></path>
+          <path d="M186 100 L336 100 M186 40 L186 100"></path>
+          <path d="M358 100 L508 100 M358 40 L358 100"></path>
+          <path d="M530 100 L680 100 M530 40 L530 100"></path>
+        </g>
+        <g fill="#17667F">
+          <rect x="20" y="72" width="16" height="28"></rect><rect x="40" y="64" width="16" height="36"></rect><rect x="60" y="60" width="16" height="40"></rect><rect x="80" y="62" width="16" height="38"></rect><rect x="100" y="66" width="16" height="34"></rect><rect x="120" y="70" width="16" height="30"></rect><rect x="140" y="76" width="16" height="24"></rect>
+        </g>
+        <g fill="#17667F">
+          <rect x="192" y="52" width="16" height="48"></rect><rect x="212" y="62" width="16" height="38"></rect><rect x="232" y="76" width="16" height="24"></rect><rect x="252" y="86" width="16" height="14"></rect><rect x="272" y="92" width="16" height="8"></rect><rect x="292" y="96" width="16" height="4"></rect>
+          <rect x="312" y="88" width="16" height="12" fill="#9A4A25"></rect>
+        </g>
+        <path d="M310 44 L318 86" stroke="#9A4A25" stroke-width="1" stroke-dasharray="2 2" fill="none"></path>
+        <text x="288" y="40" fill="#9A4A25">CLIPPED</text>
+        <g fill="#17667F">
+          <rect x="364" y="60" width="16" height="40"></rect><rect x="384" y="56" width="16" height="44"></rect><rect x="404" y="62" width="16" height="38"></rect><rect x="424" y="68" width="16" height="32"></rect><rect x="444" y="74" width="16" height="26"></rect><rect x="464" y="80" width="16" height="20"></rect><rect x="484" y="86" width="16" height="14"></rect>
+        </g>
+        <g fill="#17667F">
+          <rect x="536" y="88" width="16" height="12"></rect><rect x="556" y="74" width="16" height="26"></rect><rect x="576" y="52" width="16" height="48"></rect><rect x="596" y="46" width="16" height="54"></rect><rect x="616" y="56" width="16" height="44"></rect><rect x="636" y="76" width="16" height="24"></rect><rect x="656" y="90" width="16" height="10"></rect>
+        </g>
+        <path d="M604 40 L604 104" stroke="#9A4A25" stroke-width="1" stroke-dasharray="2 2" fill="none"></path>
+        <text x="596" y="114" fill="#9A4A25">μ=0</text>
+        <g fill="#1A1917" font-family="IBM Plex Sans, sans-serif" font-size="11.5" font-weight="600">
+          <text x="14" y="128">Linear (min–max)</text>
+          <text x="186" y="128">Clipping</text>
+          <text x="358" y="128">Log scaling</text>
+          <text x="530" y="128">Z-score</text>
+        </g>
+        <g fill="#6B6862" font-family="IBM Plex Sans, sans-serif" font-size="9.5">
+          <text x="14" y="141">Uniform, known bounds</text>
+          <text x="186" y="141">Extreme outliers</text>
+          <text x="358" y="141">Power-law long tail</text>
+          <text x="530" y="141">Roughly Gaussian</text>
+        </g>
+        <g fill="#8A867E" font-size="8">
+          <text x="14" y="34">x′=(x−min)/(max−min)</text>
+          <text x="186" y="34">if x&gt;cap → cap</text>
+          <text x="358" y="34">x′=log(x)</text>
+          <text x="530" y="34">x′=(x−μ)/σ</text>
+        </g>
+      </g>
+    </svg></div>
+    <figcaption style="font:400 11px/1.5 'IBM Plex Sans',sans-serif;color:#6B6862;margin-top:16px;border-top:1px solid #EBE7DD;padding-top:10px">Pick the transform that matches the shape of the data, not the one you used last time. Income, city population, and video view counts are power-law distributed and want log scaling; a clipped income feature throws away the signal in the tail, while a min–max scaled one crushes 99% of examples into the bottom 2% of the range.</figcaption>
+  </figure>
+
+  <div style="border:1px solid #C9C3B4;background:#F5F2EA;padding:18px 20px;margin:0 0 24px;break-inside:avoid">
+    <div style="font:600 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.14em;text-transform:uppercase;color:#9A4A25;margin-bottom:12px">Worked example — z-score</div>
+    <div style="font:400 13px/1.65 'IBM Plex Sans',sans-serif;color:#2A2825">House ages in a sample: <code style="font:500 12px/1 'IBM Plex Mono',monospace">[4, 12, 18, 22, 44]</code>. Mean μ = 20.0. Deviations: −16, −8, −2, 2, 24. Squared: 256, 64, 4, 4, 576 → sum 904 → variance 180.8 → σ ≈ 13.45.<br><br>The 44-year-old house becomes <code style="font:500 12px/1 'IBM Plex Mono',monospace">(44 − 20) / 13.45 = +1.78</code>; the 4-year-old becomes <code style="font:500 12px/1 'IBM Plex Mono',monospace">−1.19</code>. Both now sit in the same numeric neighbourhood as every other z-scored feature, so no single input dominates the gradient by accident of unit choice.</div>
+  </div>
+
+  <h3 style="font:600 17px/1.25 'IBM Plex Sans',sans-serif;letter-spacing:-0.01em;margin:0 0 10px">1.2 Binning</h3>
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 14px">A linear model learns exactly one weight per numeric feature, which forces a monotonic relationship. House price does not rise monotonically with latitude — it spikes over cities and falls between them. Splitting latitude into buckets and treating each bucket as its own binary feature gives the model one weight per bucket, letting a linear model express a non-linear curve.</p>
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 22px">Use <strong style="font-weight:600">quantile buckets</strong> rather than fixed-width ones when the data is skewed, so every bucket holds a similar number of examples instead of leaving most of them empty.</p>
+
+  <h3 style="font:600 17px/1.25 'IBM Plex Sans',sans-serif;letter-spacing:-0.01em;margin:0 0 10px">1.3 Categorical data</h3>
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 14px">Assigning integers to categories (<code style="font:500 12.5px/1 'IBM Plex Mono',monospace;background:#F0EDE4;padding:2px 5px;border-radius:2px">apple=0, banana=1, cherry=2</code>) implies an ordering that does not exist — the model will read cherry as "twice banana." <strong style="font-weight:600">One-hot encoding</strong> avoids this by giving each category its own dimension, at the cost of a vector as long as the vocabulary.</p>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#DCD7CC;border:1px solid #DCD7CC;margin:0 0 22px;break-inside:avoid">
+    <div style="background:#FFFDF8;padding:16px 18px">
+      <div style="font:600 12.5px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:8px;color:#9A4A25">Problem: high cardinality</div>
+      <div style="font:400 12.5px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">A million unique user IDs means a million-wide vector and a million weights. Memory explodes and the model starts memorising individuals instead of learning patterns.</div>
+    </div>
+    <div style="background:#FFFDF8;padding:16px 18px">
+      <div style="font:600 12.5px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:8px;color:#17667F">Fix: hashing</div>
+      <div style="font:400 12.5px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741"><code style="font:500 11.5px/1 'IBM Plex Mono',monospace">index = hash(value) % n_buckets</code>. Fixed dimensionality, no vocabulary file. Collisions happen and models tolerate them surprisingly well — colliding categories simply share a weight.</div>
+    </div>
+    <div style="background:#FFFDF8;padding:16px 18px">
+      <div style="font:600 12.5px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:8px;color:#9A4A25">Problem: out-of-vocabulary</div>
+      <div style="font:400 12.5px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">A category appears at serving time that was never in training. The lookup fails or, worse, silently returns index 0.</div>
+    </div>
+    <div style="background:#FFFDF8;padding:16px 18px">
+      <div style="font:600 12.5px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:8px;color:#17667F">Fix: OOV bucket</div>
+      <div style="font:400 12.5px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">Reserve one catch-all index for everything rare or unseen, and route rare training categories there too so the bucket has learned weights.</div>
+    </div>
+  </div>
+
+  <h3 style="font:600 17px/1.25 'IBM Plex Sans',sans-serif;letter-spacing:-0.01em;margin:0 0 10px">1.4 Feature crosses</h3>
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 16px">Crossing two one-hot features produces a logical AND: the crossed feature fires only when both source features fire. This is how a linear model learns interactions it structurally cannot represent otherwise — the classic case being geography, where neither latitude nor longitude alone predicts price, but a specific latitude–longitude cell does.</p>
+
+  <figure style="border:1px solid #DCD7CC;background:#FFFDF8;padding:22px;margin:0 0 20px;break-inside:avoid">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:18px">
+      <span style="font:600 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.14em;text-transform:uppercase;color:#9A4A25">Figure 03</span>
+      <span style="font:400 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.1em;text-transform:uppercase;color:#8A867E">Crossing binned lat × binned lon</span>
+    </div>
+    <div class="figscroll"><svg viewBox="0 0 700 210" style="width:100%;height:auto;display:block" role="img" aria-label="A feature cross turning two binned coordinates into a learnable grid of cells">
+      <g font-family="IBM Plex Mono, monospace" font-size="8.5">
+        <text x="14" y="16" fill="#8A867E" letter-spacing="1">ONE WEIGHT PER AXIS</text>
+        <g stroke="#DCD7CC" stroke-width="1" fill="none"><rect x="14" y="26" width="170" height="150"></rect></g>
+        <path d="M14 176 L184 26" stroke="#17667F" stroke-width="1.5" fill="none"></path>
+        <g fill="#9A4A25"><circle cx="50" cy="60" r="3"></circle><circle cx="140" cy="70" r="3"></circle><circle cx="60" cy="150" r="3"></circle><circle cx="150" cy="140" r="3"></circle><circle cx="100" cy="100" r="3"></circle></g>
+        <text x="14" y="192" fill="#1A1917" font-family="IBM Plex Sans, sans-serif" font-size="11.5" font-weight="600">Linear model</text>
+        <text x="14" y="205" fill="#6B6862" font-family="IBM Plex Sans, sans-serif" font-size="9.5">One plane. Cannot fit the corners.</text>
+
+        <path d="M206 100 L246 100 M238 95 L246 100 L238 105" stroke="#1A1917" stroke-width="1" fill="none"></path>
+        <text x="196" y="90" fill="#9A4A25" letter-spacing="1">CROSS</text>
+
+        <text x="268" y="16" fill="#8A867E" letter-spacing="1">ONE WEIGHT PER CELL</text>
+        <g stroke="#DCD7CC" stroke-width="1" fill="none">
+          <rect x="268" y="26" width="170" height="150"></rect>
+          <path d="M302 26 L302 176 M336 26 L336 176 M370 26 L370 176 M404 26 L404 176"></path>
+          <path d="M268 56 L438 56 M268 86 L438 86 M268 116 L438 116 M268 146 L438 146"></path>
+        </g>
+        <g fill="#17667F" opacity="0.85">
+          <rect x="269" y="27" width="33" height="29"></rect><rect x="405" y="57" width="33" height="29"></rect><rect x="303" y="147" width="33" height="29"></rect><rect x="371" y="117" width="33" height="29"></rect><rect x="337" y="87" width="33" height="29"></rect>
+        </g>
+        <text x="268" y="192" fill="#1A1917" font-family="IBM Plex Sans, sans-serif" font-size="11.5" font-weight="600">Crossed model</text>
+        <text x="268" y="205" fill="#6B6862" font-family="IBM Plex Sans, sans-serif" font-size="9.5">Each cell gets its own weight.</text>
+
+        <g stroke="#DCD7CC" stroke-width="1" fill="none"><path d="M478 20 L478 190"></path></g>
+        <text x="500" y="34" fill="#9A4A25" letter-spacing="1">THE COST</text>
+        <g fill="#2A2825" font-family="IBM Plex Sans, sans-serif" font-size="11">
+          <text x="500" y="56">100 lat bins × 100 lon bins</text>
+          <text x="500" y="74">= 10,000 crossed features</text>
+          <text x="500" y="98">Most cells are empty.</text>
+          <text x="500" y="116">Empty cells still carry weights,</text>
+          <text x="500" y="134">and weights fit noise.</text>
+        </g>
+        <text x="500" y="162" fill="#17667F" font-family="IBM Plex Sans, sans-serif" font-size="11" font-weight="600">→ L1 regularization or hashing</text>
+        <text x="500" y="178" fill="#6B6862" font-family="IBM Plex Sans, sans-serif" font-size="9.5">to zero out or bound the space</text>
+      </g>
+    </svg></div>
+    <figcaption style="font:400 11px/1.5 'IBM Plex Sans',sans-serif;color:#6B6862;margin-top:16px;border-top:1px solid #EBE7DD;padding-top:10px">Other useful crosses: <code style="font:500 11px/1 'IBM Plex Mono',monospace">day_of_week × hour</code> captures "Monday morning"; <code style="font:500 11px/1 'IBM Plex Mono',monospace">colour × binned_year</code> captures "red cars from the 1990s". Neural networks learn equivalent interactions in their hidden layers, which is a large part of why they displaced hand-crafted crosses.</figcaption>
+  </figure>
+
+  <h3 style="font:600 17px/1.25 'IBM Plex Sans',sans-serif;letter-spacing:-0.01em;margin:0 0 10px">1.5 Scrubbing</h3>
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 14px">Reliable data beats a clever model, consistently. Four failure classes are worth naming because they need different fixes: <strong style="font-weight:600">omitted values</strong> (sensor dropout, unfilled fields), <strong style="font-weight:600">duplicate examples</strong> (which silently upweight whatever they contain), <strong style="font-weight:600">bad labels</strong> (a mislabelled ground truth teaches the wrong thing with full confidence), and <strong style="font-weight:600">bad feature values</strong> (typos, impossible ages, unit confusion).</p>
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 14px">For missing values you have three moves: drop the row if the dataset is large and losses are few; impute the column mean or median; or — often best — impute <em>and</em> add a boolean <code style="font:500 12.5px/1 'IBM Plex Mono',monospace;background:#F0EDE4;padding:2px 5px;border-radius:2px">is_missing</code> flag, because absence itself is frequently predictive.</p>
+
+  <div style="border:1px solid #DCD7CC;padding:0;margin:0 0 10px;break-inside:avoid">
+    <div style="background:#1A1917;color:#FAF8F3;font:600 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.14em;text-transform:uppercase;padding:9px 16px">Four properties of a feature worth keeping</div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:#DCD7CC">
+      <div style="background:#FFFDF8;padding:14px 16px"><div style="font:600 12.5px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:6px">Frequent</div><div style="font:400 11.5px/1.55 'IBM Plex Sans',sans-serif;color:#4A4741">Present for most examples. A field that is null 99% of the time cannot teach anything.</div></div>
+      <div style="background:#FFFDF8;padding:14px 16px"><div style="font:600 12.5px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:6px">Obvious</div><div style="font:400 11.5px/1.55 'IBM Plex Sans',sans-serif;color:#4A4741"><code style="font:500 10.5px/1 'IBM Plex Mono',monospace">age_years: 27</code> beats <code style="font:500 10.5px/1 'IBM Plex Mono',monospace">age: 859204000</code>. You cannot debug what you cannot read.</div></div>
+      <div style="background:#FFFDF8;padding:14px 16px"><div style="font:600 12.5px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:6px">No magic values</div><div style="font:400 11.5px/1.55 'IBM Plex Sans',sans-serif;color:#4A4741">Never use <code style="font:500 10.5px/1 'IBM Plex Mono',monospace">−1</code> to mean "unknown" in a 0–10 score. The model does arithmetic on it.</div></div>
+      <div style="background:#FFFDF8;padding:14px 16px"><div style="font:600 12.5px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:6px">Stable upstream</div><div style="font:400 11.5px/1.55 'IBM Plex Sans',sans-serif;color:#4A4741">If an external service remaps its category IDs monthly, your feature means something different every month.</div></div>
+    </div>
+  </div>
+</section>
+
+<section style="break-before:page;margin-top:56px">
+  <div style="display:flex;align-items:baseline;gap:16px;border-bottom:2px solid #1A1917;padding-bottom:10px;margin-bottom:24px">
+    <span style="font:600 11px/1 'IBM Plex Mono',monospace;letter-spacing:0.14em;color:#9A4A25">PART 02</span>
+    <h2 style="font:600 30px/1.1 'IBM Plex Sans',sans-serif;letter-spacing:-0.02em;margin:0">Models</h2>
+  </div>
+
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 22px">Linear regression is the base case: multiply each feature by a weight, add a bias, output the sum. Training means finding weights that minimise squared error. Every model in this part is a variation on that theme — a different output transformation, a different loss, or many small models stacked together.</p>
+
+  <h3 style="font:600 17px/1.25 'IBM Plex Sans',sans-serif;letter-spacing:-0.01em;margin:0 0 10px">2.1 Logistic regression</h3>
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 14px">Despite the name, logistic regression is a classifier. It computes the same linear sum as linear regression — call it <em>z</em>, the log-odds — and then squashes it through a sigmoid to produce a probability between 0 and 1. "What is the chance this email is spam" is a more useful answer than "spam / not spam", because the calling code can choose its own cutoff.</p>
+
+  <figure style="border:1px solid #DCD7CC;background:#FFFDF8;padding:22px;margin:0 0 20px;break-inside:avoid">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:18px">
+      <span style="font:600 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.14em;text-transform:uppercase;color:#9A4A25">Figure 04</span>
+      <span style="font:400 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.1em;text-transform:uppercase;color:#8A867E">Sigmoid and log loss</span>
+    </div>
+    <div class="figscroll"><svg viewBox="0 0 700 175" style="width:100%;height:auto;display:block" role="img" aria-label="The sigmoid curve mapping log-odds to probability, and the log loss curve penalising confident wrong predictions">
+      <g font-family="IBM Plex Mono, monospace" font-size="8.5">
+        <g stroke="#DCD7CC" stroke-width="1" fill="none">
+          <path d="M50 30 L50 140 L370 140"></path>
+          <path d="M50 30 L370 30" stroke-dasharray="2 3"></path>
+          <path d="M50 85 L370 85" stroke-dasharray="2 3"></path>
+          <path d="M210 30 L210 140" stroke-dasharray="2 3"></path>
+        </g>
+        <polyline points="50,139.7 76.7,139.3 103.3,138 130,134.8 156.7,126.9 183.3,110.4 210,85 236.7,59.6 263.3,43.1 290,35.2 316.7,32 343.3,30.7 370,30.3" stroke="#17667F" stroke-width="2" fill="none"></polyline>
+        <circle cx="210" cy="85" r="3.5" fill="#9A4A25"></circle>
+        <g fill="#8A867E">
+          <text x="28" y="33">1.0</text><text x="28" y="88">0.5</text><text x="28" y="143">0.0</text>
+          <text x="44" y="153">−6</text><text x="204" y="153">0</text><text x="360" y="153">+6</text>
+        </g>
+        <text x="14" y="20" fill="#1A1917" font-family="IBM Plex Sans, sans-serif" font-size="11.5" font-weight="600">Sigmoid: y′ = 1 / (1 + e⁻ᶻ)</text>
+        <text x="176" y="168" fill="#6B6862" font-family="IBM Plex Sans, sans-serif" font-size="9.5">z (log-odds)</text>
+        <text x="222" y="80" fill="#9A4A25" font-size="8">z=0 → 0.5</text>
+
+        <g stroke="#DCD7CC" stroke-width="1" fill="none">
+          <path d="M440 30 L440 140 L690 140"></path>
+        </g>
+        <polyline points="443,32.2 453,69.8 465,86.1 490,102.3 515,111.8 565,123.8 615,131.6 665,137.5 690,140" stroke="#9A4A25" stroke-width="2" fill="none"></polyline>
+        <g fill="#8A867E">
+          <text x="418" y="34">HIGH</text><text x="418" y="143">0</text>
+          <text x="436" y="153">0.0</text><text x="558" y="153">0.5</text><text x="678" y="153">1.0</text>
+        </g>
+        <text x="404" y="20" fill="#1A1917" font-family="IBM Plex Sans, sans-serif" font-size="11.5" font-weight="600">Log loss when the true label is 1</text>
+        <text x="520" y="168" fill="#6B6862" font-family="IBM Plex Sans, sans-serif" font-size="9.5">predicted probability y′</text>
+        <path d="M470 46 L452 40" stroke="#9A4A25" stroke-width="1" fill="none"></path>
+        <text x="474" y="50" fill="#9A4A25" font-size="8">CONFIDENT AND WRONG → LOSS → ∞</text>
+      </g>
+    </svg></div>
+    <figcaption style="font:400 11px/1.5 'IBM Plex Sans',sans-serif;color:#6B6862;margin-top:16px;border-top:1px solid #EBE7DD;padding-top:10px">Squared loss is not used here because the resulting surface is non-convex and gradient descent gets stuck in local minima. Log loss (binary cross-entropy) is convex in the model's parameters and punishes confident errors asymptotically: predicting 0.01 when the answer is 1 costs roughly 65× more than predicting 0.5.</figcaption>
+  </figure>
+
+  <div style="border:1px solid #C9C3B4;background:#F5F2EA;padding:18px 20px;margin:0 0 24px;break-inside:avoid">
+    <div style="font:600 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.14em;text-transform:uppercase;color:#9A4A25;margin-bottom:12px">Worked example — one prediction, end to end</div>
+    <div style="font:400 13px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825">
+      Spam model with two features: <code style="font:500 12px/1 'IBM Plex Mono',monospace">x₁ = 1</code> (contains a link), <code style="font:500 12px/1 'IBM Plex Mono',monospace">x₂ = 3</code> (count of ALL-CAPS words). Learned parameters: <code style="font:500 12px/1 'IBM Plex Mono',monospace">b = −2.5, w₁ = 1.4, w₂ = 0.9</code>.<br><br>
+      <span style="color:#8A867E">1 —</span> Linear step: <code style="font:500 12px/1 'IBM Plex Mono',monospace">z = −2.5 + (1.4 × 1) + (0.9 × 3) = 1.6</code><br>
+      <span style="color:#8A867E">2 —</span> Sigmoid: <code style="font:500 12px/1 'IBM Plex Mono',monospace">y′ = 1 / (1 + e⁻¹·⁶) = 1 / (1 + 0.2019) = 0.832</code><br>
+      <span style="color:#8A867E">3 —</span> Loss, if the message really is spam (y = 1): <code style="font:500 12px/1 'IBM Plex Mono',monospace">−log(0.832) = 0.184</code><br>
+      <span style="color:#8A867E">4 —</span> Loss, if it is not (y = 0): <code style="font:500 12px/1 'IBM Plex Mono',monospace">−log(1 − 0.832) = 1.784</code> — nearly ten times worse.<br><br>
+      That asymmetry is the training signal. Backpropagation pushes <code style="font:500 12px/1 'IBM Plex Mono',monospace">w₂</code> down whenever confident CAPS-driven predictions turn out wrong.
+    </div>
+  </div>
+
+  <h3 style="font:600 17px/1.25 'IBM Plex Sans',sans-serif;letter-spacing:-0.01em;margin:0 0 10px">2.2 Regularization</h3>
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 16px">On high-dimensional sparse data — text n-grams, crossed features — logistic regression will happily drive weights toward infinity to classify a handful of outliers perfectly. Regularization adds a penalty on weight magnitude to the objective, trading a little training accuracy for a simpler model that generalises.</p>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1px;background:#DCD7CC;border:1px solid #DCD7CC;margin:0 0 22px;break-inside:avoid">
+    <div style="background:#FFFDF8;padding:16px 18px">
+      <div style="font:500 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.12em;text-transform:uppercase;color:#8A867E;margin-bottom:8px">L2 · Ridge</div>
+      <div style="font:500 13px/1 'IBM Plex Mono',monospace;color:#17667F;margin-bottom:9px">λ Σ w²</div>
+      <div style="font:400 12px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">Penalises large weights hard, small ones gently. Shrinks weights toward zero without reaching it. Good default; handles correlated features gracefully.</div>
+    </div>
+    <div style="background:#FFFDF8;padding:16px 18px">
+      <div style="font:500 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.12em;text-transform:uppercase;color:#8A867E;margin-bottom:8px">L1 · Lasso</div>
+      <div style="font:500 13px/1 'IBM Plex Mono',monospace;color:#17667F;margin-bottom:9px">λ Σ |w|</div>
+      <div style="font:400 12px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">Applies constant pressure regardless of size, so unimportant weights land on exactly zero. Performs feature selection and yields sparse, memory-cheap models.</div>
+    </div>
+    <div style="background:#FFFDF8;padding:16px 18px">
+      <div style="font:500 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.12em;text-transform:uppercase;color:#8A867E;margin-bottom:8px">Early stopping</div>
+      <div style="font:500 13px/1 'IBM Plex Mono',monospace;color:#17667F;margin-bottom:9px">stop at min(val)</div>
+      <div style="font:400 12px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">Halt training when validation loss stops improving, even if training loss keeps falling. Free, and often as effective as an explicit penalty.</div>
+    </div>
+  </div>
+
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 24px">The strength λ is a hyperparameter with a genuine sweet spot. Too high and every weight collapses toward zero — the model underfits and, as a side effect, develops prediction bias. Too low and the penalty does nothing.</p>
+
+  <h3 style="font:600 17px/1.25 'IBM Plex Sans',sans-serif;letter-spacing:-0.01em;margin:0 0 10px">2.3 Trees and ensembles</h3>
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 14px">A decision tree asks a sequence of threshold questions — <code style="font:500 12.5px/1 'IBM Plex Mono',monospace;background:#F0EDE4;padding:2px 5px;border-radius:2px">income &gt; 60k?</code> then <code style="font:500 12.5px/1 'IBM Plex Mono',monospace;background:#F0EDE4;padding:2px 5px;border-radius:2px">tenure &gt; 3y?</code> — and reads a prediction off the leaf. One tree is weak and overfits; hundreds combined are the strongest general-purpose tool for tabular data. <a href="https://arxiv.org/pdf/2209.12309">Tabular benchmarking work</a> has repeatedly found gradient boosting still matching or beating sophisticated neural architectures on structured data, and <a href="https://arxiv.org/pdf/2606.26699">tree ensembles have outperformed deep learning on tabular datasets around the ten-thousand-sample scale</a>.</p>
+
+  <figure style="border:1px solid #DCD7CC;background:#FFFDF8;padding:22px;margin:0 0 20px;break-inside:avoid">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:18px">
+      <span style="font:600 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.14em;text-transform:uppercase;color:#9A4A25">Figure 05</span>
+      <span style="font:400 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.1em;text-transform:uppercase;color:#8A867E">Bagging vs boosting</span>
+    </div>
+    <div class="figscroll"><svg viewBox="0 0 700 175" style="width:100%;height:auto;display:block" role="img" aria-label="Bagging builds independent trees in parallel; boosting builds trees sequentially on residual errors">
+      <g font-family="IBM Plex Mono, monospace" font-size="8.5">
+        <text x="14" y="16" fill="#17667F" letter-spacing="1">BAGGING — RANDOM FOREST</text>
+        <g stroke="#1A1917" stroke-width="1" fill="#FAF8F3">
+          <rect x="14" y="30" width="60" height="26"></rect>
+          <rect x="14" y="64" width="60" height="26"></rect>
+          <rect x="14" y="98" width="60" height="26"></rect>
+          <rect x="14" y="132" width="60" height="26"></rect>
+        </g>
+        <g fill="#4A4741" font-family="IBM Plex Sans, sans-serif" font-size="10">
+          <text x="24" y="47">tree 1</text><text x="24" y="81">tree 2</text><text x="24" y="115">tree 3</text><text x="24" y="149">tree n</text>
+        </g>
+        <g stroke="#8A867E" stroke-width="1" fill="none">
+          <path d="M74 43 L120 90 M74 77 L120 90 M74 111 L120 90 M74 145 L120 90"></path>
+        </g>
+        <g stroke="#17667F" stroke-width="1" fill="#FFFDF8"><rect x="120" y="76" width="72" height="28"></rect></g>
+        <text x="130" y="94" fill="#17667F" font-family="IBM Plex Sans, sans-serif" font-size="10" font-weight="600">average</text>
+        <text x="14" y="172" fill="#6B6862" font-family="IBM Plex Sans, sans-serif" font-size="9.5">Parallel · independent · hard to overfit</text>
+
+        <path d="M222 90 L222 90" stroke="none"></path>
+        <g stroke="#DCD7CC" stroke-width="1" fill="none"><path d="M226 14 L226 160"></path></g>
+
+        <text x="250" y="16" fill="#9A4A25" letter-spacing="1">BOOSTING — XGBOOST / LIGHTGBM</text>
+        <g stroke="#1A1917" stroke-width="1" fill="#FAF8F3">
+          <rect x="250" y="76" width="58" height="28"></rect>
+          <rect x="340" y="76" width="58" height="28"></rect>
+          <rect x="430" y="76" width="58" height="28"></rect>
+          <rect x="520" y="76" width="58" height="28"></rect>
+        </g>
+        <g fill="#4A4741" font-family="IBM Plex Sans, sans-serif" font-size="10">
+          <text x="259" y="94">tree 1</text><text x="349" y="94">tree 2</text><text x="439" y="94">tree 3</text><text x="529" y="94">tree n</text>
+        </g>
+        <g stroke="#9A4A25" stroke-width="1" fill="none">
+          <path d="M308 90 L336 90 M330 86 L336 90 L330 94"></path>
+          <path d="M398 90 L426 90 M420 86 L426 90 L420 94"></path>
+          <path d="M488 90 L516 90 M510 86 L516 90 L510 94"></path>
+        </g>
+        <g fill="#9A4A25" font-size="7.5">
+          <text x="306" y="70">residual</text><text x="396" y="70">residual</text><text x="486" y="70">residual</text>
+        </g>
+        <g stroke="#9A4A25" stroke-width="1" fill="none"><path d="M598 90 L622 90 M616 86 L622 90 L616 94"></path></g>
+        <g stroke="#9A4A25" stroke-width="1" fill="#FFFDF8"><rect x="622" y="76" width="60" height="28"></rect></g>
+        <text x="630" y="94" fill="#9A4A25" font-family="IBM Plex Sans, sans-serif" font-size="10" font-weight="600">sum</text>
+        <text x="250" y="172" fill="#6B6862" font-family="IBM Plex Sans, sans-serif" font-size="9.5">Sequential · each tree fixes the last one's errors · needs tuning</text>
+        <path d="M250 116 L578 116" stroke="#DCD7CC" stroke-width="1" stroke-dasharray="2 2"></path>
+        <text x="250" y="132" fill="#8A867E" font-size="8">LEARNING RATE × DEPTH × N_ROUNDS INTERACT — GET THEM WRONG AND YOU UNDERFIT OR MEMORISE NOISE</text>
+      </g>
+    </svg></div>
+    <figcaption style="font:400 11px/1.5 'IBM Plex Sans',sans-serif;color:#6B6862;margin-top:16px;border-top:1px solid #EBE7DD;padding-top:10px">Random forest builds trees in parallel on bootstrapped samples and averages them, so individual biases cancel. Boosting builds trees one at a time, each fitting the residual error of the ensemble so far. <a href="https://www.technologynetworks.com/tn/articles/random-forests-xgboost-and-gradient-boosting-in-biological-data-analysis-414517">Random forests are forgiving of hyperparameters; boosting is not</a> — learning rate, depth, and number of rounds interact, and the wrong combination underfits or memorises noise.</figcaption>
+  </figure>
+
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 14px">XGBoost's specific advantages over plain gradient boosting are practical rather than conceptual: <a href="https://www.xoriant.com/blog/gradient-boosting-in-machine-learning-xgboost-lightgbm-random-forest-explained">it uses second-order gradients (curvature as well as slope) for more stable updates, learns which direction to send missing values instead of requiring imputation, and evaluates candidate splits in parallel</a>. LightGBM trades some of that stability for speed via histogram-based splitting, and is generally faster and lighter on very large datasets.</p>
+
+  <div style="background:#F5F2EA;border-left:2px solid #17667F;padding:14px 18px;margin:0 0 24px;font:400 13px/1.65 'IBM Plex Sans',sans-serif;color:#2A2825;break-inside:avoid"><strong style="font-weight:600">Practical default.</strong> Start with a random forest as a baseline — it is almost impossible to break and gives honest feature importances. Move to XGBoost or LightGBM when you have the time and monitoring to tune, and you need the last few points of accuracy. Reach for a neural network on tabular data only when you have a specific reason.</div>
+
+  <h3 style="font:600 17px/1.25 'IBM Plex Sans',sans-serif;letter-spacing:-0.01em;margin:0 0 10px">2.4 Unsupervised methods</h3>
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 14px">When there are no labels, the question changes from "what is the answer" to "what structure is here". <strong style="font-weight:600">K-means</strong> partitions data into <em>k</em> centroid-defined groups; you must choose <em>k</em> in advance, and it has no concept of an outlier — every point is assigned somewhere. <strong style="font-weight:600">DBSCAN</strong> and <strong style="font-weight:600">HDBSCAN</strong> define clusters by density instead, which means <a href="https://ocdevel.com/mlg/mla-11">they discover the cluster count themselves, find arbitrarily-shaped clusters, and explicitly label noise points</a>.</p>
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 14px">To choose <em>k</em>, the <strong style="font-weight:600">silhouette score</strong> is generally preferred over the visual elbow heuristic. It <a href="https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/12124714">ranges from −1 to +1, measuring both how tight each cluster is and how well separated the clusters are</a>. One caveat worth internalising: <a href="https://pberba.github.io/stats/2020/01/17/hdbscan/">silhouette rewards round clusters, so on crescent-shaped data K-means can score better than HDBSCAN even when HDBSCAN's clusters are visibly correct</a>. Metrics are proxies; look at the data.</p>
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 0">Dimensionality reduction is the other half of unsupervised work. PCA finds the linear directions of greatest variance and is fast and interpretable. t-SNE and UMAP are non-linear and built for visualising cluster structure, with UMAP generally faster and better at preserving global relationships. All three are diagnostic tools first — do not read distances in a t-SNE plot as if they were real.</p>
+</section>
+
+<section style="break-before:page;margin-top:56px">
+  <div style="display:flex;align-items:baseline;gap:16px;border-bottom:2px solid #1A1917;padding-bottom:10px;margin-bottom:24px">
+    <span style="font:600 11px/1 'IBM Plex Mono',monospace;letter-spacing:0.14em;color:#9A4A25">PART 03</span>
+    <h2 style="font:600 30px/1.1 'IBM Plex Sans',sans-serif;letter-spacing:-0.02em;margin:0">Evaluation</h2>
+  </div>
+
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 22px">A classifier outputs a probability. Turning it into a decision requires a <strong style="font-weight:600">threshold</strong>, and the threshold is a product decision, not a mathematical one. Move it up and the model becomes conservative: fewer false positives, more misses. Move it down and it becomes aggressive: catches more, cries wolf more. There is no setting that improves both.</p>
+
+  <figure style="border:1px solid #DCD7CC;background:#FFFDF8;padding:22px;margin:0 0 22px;break-inside:avoid">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:18px">
+      <span style="font:600 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.14em;text-transform:uppercase;color:#9A4A25">Figure 06</span>
+      <span style="font:400 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.1em;text-transform:uppercase;color:#8A867E">Confusion matrix — 1,000 emails, 100 of them spam</span>
+    </div>
+    <div class="tblscroll"><div style="display:grid;grid-template-columns:104px 1fr 1fr;gap:1px;background:#DCD7CC;border:1px solid #DCD7CC">
+      <div style="background:#F5F2EA"></div>
+      <div style="background:#F5F2EA;padding:9px 14px;font:600 9px/1.3 'IBM Plex Mono',monospace;letter-spacing:0.1em;text-transform:uppercase;color:#6B6862">Actually spam</div>
+      <div style="background:#F5F2EA;padding:9px 14px;font:600 9px/1.3 'IBM Plex Mono',monospace;letter-spacing:0.1em;text-transform:uppercase;color:#6B6862">Actually legit</div>
+
+      <div style="background:#F5F2EA;padding:16px 14px;font:600 9px/1.3 'IBM Plex Mono',monospace;letter-spacing:0.1em;text-transform:uppercase;color:#6B6862">Flagged</div>
+      <div style="background:#FFFDF8;padding:14px;border-left:2px solid #17667F">
+        <div style="font:600 24px/1 'IBM Plex Sans',sans-serif;color:#17667F">80</div>
+        <div style="font:500 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.1em;color:#8A867E;margin:6px 0 5px">TRUE POSITIVE</div>
+        <div style="font:400 11px/1.45 'IBM Plex Sans',sans-serif;color:#4A4741">Spam caught. Working as intended.</div>
+      </div>
+      <div style="background:#FFFDF8;padding:14px;border-left:2px solid #9A4A25">
+        <div style="font:600 24px/1 'IBM Plex Sans',sans-serif;color:#9A4A25">40</div>
+        <div style="font:500 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.1em;color:#8A867E;margin:6px 0 5px">FALSE POSITIVE · TYPE I</div>
+        <div style="font:400 11px/1.45 'IBM Plex Sans',sans-serif;color:#4A4741">Real mail in the spam folder. Expensive.</div>
+      </div>
+
+      <div style="background:#F5F2EA;padding:16px 14px;font:600 9px/1.3 'IBM Plex Mono',monospace;letter-spacing:0.1em;text-transform:uppercase;color:#6B6862">Passed</div>
+      <div style="background:#FFFDF8;padding:14px;border-left:2px solid #9A4A25">
+        <div style="font:600 24px/1 'IBM Plex Sans',sans-serif;color:#9A4A25">20</div>
+        <div style="font:500 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.1em;color:#8A867E;margin:6px 0 5px">FALSE NEGATIVE · TYPE II</div>
+        <div style="font:400 11px/1.45 'IBM Plex Sans',sans-serif;color:#4A4741">Spam in the inbox. Annoying, survivable.</div>
+      </div>
+      <div style="background:#FFFDF8;padding:14px;border-left:2px solid #17667F">
+        <div style="font:600 24px/1 'IBM Plex Sans',sans-serif;color:#17667F">860</div>
+        <div style="font:500 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.1em;color:#8A867E;margin:6px 0 5px">TRUE NEGATIVE</div>
+        <div style="font:400 11px/1.45 'IBM Plex Sans',sans-serif;color:#4A4741">Correctly delivered. The silent majority.</div>
+      </div>
+    </div></div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:#DCD7CC;border:1px solid #DCD7CC;border-top:none">
+      <div style="background:#F5F2EA;padding:12px 14px"><div style="font:500 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.1em;text-transform:uppercase;color:#8A867E;margin-bottom:7px">Accuracy</div><div style="font:600 17px/1 'IBM Plex Sans',sans-serif">94.0%</div><div style="font:400 10px/1.4 'IBM Plex Mono',monospace;color:#8A867E;margin-top:5px">(80+860)/1000</div></div>
+      <div style="background:#F5F2EA;padding:12px 14px"><div style="font:500 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.1em;text-transform:uppercase;color:#8A867E;margin-bottom:7px">Precision</div><div style="font:600 17px/1 'IBM Plex Sans',sans-serif">66.7%</div><div style="font:400 10px/1.4 'IBM Plex Mono',monospace;color:#8A867E;margin-top:5px">80/(80+40)</div></div>
+      <div style="background:#F5F2EA;padding:12px 14px"><div style="font:500 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.1em;text-transform:uppercase;color:#8A867E;margin-bottom:7px">Recall</div><div style="font:600 17px/1 'IBM Plex Sans',sans-serif">80.0%</div><div style="font:400 10px/1.4 'IBM Plex Mono',monospace;color:#8A867E;margin-top:5px">80/(80+20)</div></div>
+      <div style="background:#F5F2EA;padding:12px 14px"><div style="font:500 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.1em;text-transform:uppercase;color:#8A867E;margin-bottom:7px">F1</div><div style="font:600 17px/1 'IBM Plex Sans',sans-serif">0.727</div><div style="font:400 10px/1.4 'IBM Plex Mono',monospace;color:#8A867E;margin-top:5px">harmonic mean</div></div>
+    </div>
+    <figcaption style="font:400 11px/1.5 'IBM Plex Sans',sans-serif;color:#6B6862;margin-top:16px;border-top:1px solid #EBE7DD;padding-top:10px">A model that flags nothing at all scores 90% accuracy on this dataset and is completely useless — 0% recall. This is the accuracy paradox, and it is why accuracy is the wrong headline metric for any class-imbalanced problem, which in practice means fraud, disease, defects, churn, and abuse.</figcaption>
+  </figure>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#DCD7CC;border:1px solid #DCD7CC;margin:0 0 24px;break-inside:avoid">
+    <div style="background:#FFFDF8;padding:18px 20px">
+      <div style="font:600 14px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:7px">Optimise precision when a false alarm is costly</div>
+      <div style="font:400 12.5px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">Spam filtering: deleting a legitimate email is far worse than letting one spam through. Raise the threshold. <em>"Of everything I flagged, how much was right?"</em></div>
+    </div>
+    <div style="background:#FFFDF8;padding:18px 20px">
+      <div style="font:600 14px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:7px">Optimise recall when a miss is costly</div>
+      <div style="font:400 12.5px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">Tumour detection: a radiologist double-checks false alarms; a missed tumour kills. Lower the threshold. <em>"Of everything that was real, how much did I find?"</em></div>
+    </div>
+  </div>
+
+  <h3 style="font:600 17px/1.25 'IBM Plex Sans',sans-serif;letter-spacing:-0.01em;margin:0 0 10px">3.1 ROC and AUC</h3>
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 16px">Precision and recall describe one threshold. The ROC curve describes all of them at once: sweep the threshold from 1 to 0 and plot true positive rate against false positive rate. The area under that curve, AUC, has a clean interpretation — it is the probability that the model scores a randomly chosen positive example above a randomly chosen negative one.</p>
+
+  <figure style="border:1px solid #DCD7CC;background:#FFFDF8;padding:22px;margin:0 0 22px;break-inside:avoid">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:18px">
+      <span style="font:600 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.14em;text-transform:uppercase;color:#9A4A25">Figure 07</span>
+      <span style="font:400 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.1em;text-transform:uppercase;color:#8A867E">ROC space</span>
+    </div>
+    <div class="figscroll"><svg viewBox="0 0 700 240" style="width:100%;height:auto;display:block" role="img" aria-label="ROC curves for a strong model, a weak model and random guessing">
+      <g font-family="IBM Plex Mono, monospace" font-size="8.5">
+        <g stroke="#DCD7CC" stroke-width="1" fill="none">
+          <rect x="60" y="20" width="200" height="200"></rect>
+          <path d="M110 20 L110 220 M160 20 L160 220 M210 20 L210 220" stroke-dasharray="2 3"></path>
+          <path d="M60 70 L260 70 M60 120 L260 120 M60 170 L260 170" stroke-dasharray="2 3"></path>
+        </g>
+        <path d="M60 220 L260 20" stroke="#8A867E" stroke-width="1" stroke-dasharray="4 3" fill="none"></path>
+        <path d="M60 220 C 72 110 130 34 260 20" stroke="#17667F" stroke-width="2" fill="none"></path>
+        <path d="M60 220 C 84 148 148 74 260 20" stroke="#9A4A25" stroke-width="2" fill="none"></path>
+        <circle cx="112" cy="88" r="3.5" fill="#1A1917"></circle>
+        <path d="M116 88 L168 74" stroke="#1A1917" stroke-width="0.75" fill="none"></path>
+        <text x="172" y="72" fill="#1A1917" font-size="8">THRESHOLD = 0.5</text>
+        <g fill="#8A867E">
+          <text x="36" y="24">1.0</text><text x="36" y="223">0</text>
+          <text x="56" y="234">0</text><text x="250" y="234">1.0</text>
+        </g>
+        <text x="60" y="12" fill="#1A1917" font-family="IBM Plex Sans, sans-serif" font-size="11" font-weight="600">TPR (recall)</text>
+        <text x="118" y="248" fill="#1A1917" font-family="IBM Plex Sans, sans-serif" font-size="11" font-weight="600">FPR</text>
+
+        <g stroke="#DCD7CC" stroke-width="1" fill="none"><path d="M310 20 L310 220"></path></g>
+        <g font-family="IBM Plex Sans, sans-serif">
+          <rect x="340" y="30" width="18" height="3" fill="#17667F"></rect>
+          <text x="368" y="36" fill="#1A1917" font-size="12" font-weight="600">Strong model — AUC ≈ 0.93</text>
+          <text x="368" y="52" fill="#6B6862" font-size="10.5">Hugs the top-left. High recall reachable</text>
+          <text x="368" y="66" fill="#6B6862" font-size="10.5">without paying much in false positives.</text>
+
+          <rect x="340" y="92" width="18" height="3" fill="#9A4A25"></rect>
+          <text x="368" y="98" fill="#1A1917" font-size="12" font-weight="600">Weak model — AUC ≈ 0.72</text>
+          <text x="368" y="114" fill="#6B6862" font-size="10.5">Better than chance, but every point of</text>
+          <text x="368" y="128" fill="#6B6862" font-size="10.5">recall costs real false-positive volume.</text>
+
+          <rect x="340" y="154" width="18" height="3" fill="#8A867E"></rect>
+          <text x="368" y="160" fill="#1A1917" font-size="12" font-weight="600">Random — AUC = 0.50</text>
+          <text x="368" y="176" fill="#6B6862" font-size="10.5">The diagonal. A coin flip. Anything below</text>
+          <text x="368" y="190" fill="#6B6862" font-size="10.5">it is a model with its labels inverted.</text>
+        </g>
+      </g>
+    </svg></div>
+    <figcaption style="font:400 11px/1.5 'IBM Plex Sans',sans-serif;color:#6B6862;margin-top:16px;border-top:1px solid #EBE7DD;padding-top:10px">AUC is scale-invariant (it measures ranking, not calibrated values) and threshold-invariant (it summarises all cutoffs). Both properties become liabilities when you actually need calibrated probabilities — an ad-bidding system that needs a true click rate, not just a correct ordering, is badly served by an AUC-only evaluation.</figcaption>
+  </figure>
+
+  <h3 style="font:600 17px/1.25 'IBM Plex Sans',sans-serif;letter-spacing:-0.01em;margin:0 0 10px">3.2 Prediction bias</h3>
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 14px">Prediction bias is the gap between the average prediction and the average label. If 1% of emails are spam, the mean predicted probability across the whole corpus should be about 0.01. A meaningful deviation is a bug signal, not a tuning opportunity — the usual causes are an incomplete feature set, a noisy or skewed dataset, a broken preprocessing step, or over-strong regularization.</p>
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 24px">A calibration layer (Platt scaling, isotonic regression) can post-process the output back into alignment. It is a legitimate tool and a bad first response: it hides the defect rather than fixing it, and it needs its own maintenance forever.</p>
+
+  <h3 style="font:600 17px/1.25 'IBM Plex Sans',sans-serif;letter-spacing:-0.01em;margin:0 0 10px">3.3 More than two classes</h3>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#DCD7CC;border:1px solid #DCD7CC;margin:0 0 16px;break-inside:avoid">
+    <div style="background:#FFFDF8;padding:18px 20px">
+      <div style="font:600 13.5px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:7px">One-vs-all</div>
+      <div style="font:400 12.5px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">Train N independent binary classifiers — "is it a dog?", "is it a cat?" — and take the highest score at inference. Simple, parallelisable, and reasonable while N stays small. Scores are not comparable across classifiers unless you calibrate them.</div>
+    </div>
+    <div style="background:#FFFDF8;padding:18px 20px">
+      <div style="font:600 13.5px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:7px">Softmax</div>
+      <div style="font:400 12.5px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">One output layer that normalises raw scores into a distribution summing to exactly 1.0. Correct when classes are mutually exclusive. Full softmax evaluates every class, which is prohibitive past a million; <strong style="font-weight:600">candidate sampling</strong> scores the true class plus a random sample of negatives instead.</div>
+    </div>
+  </div>
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 0"><strong style="font-weight:600">The choice rule.</strong> Softmax if an example belongs to exactly one class. Independent sigmoids if it can belong to several at once — an image can contain both a dog and a beach, and forcing those probabilities to sum to 1 makes them fight each other.</p>
+</section>
+
+<section style="break-before:page;margin-top:56px">
+  <div style="display:flex;align-items:baseline;gap:16px;border-bottom:2px solid #1A1917;padding-bottom:10px;margin-bottom:24px">
+    <span style="font:600 11px/1 'IBM Plex Mono',monospace;letter-spacing:0.14em;color:#9A4A25">PART 04</span>
+    <h2 style="font:600 30px/1.1 'IBM Plex Sans',sans-serif;letter-spacing:-0.02em;margin:0">Generalization</h2>
+  </div>
+
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 22px">The goal is never to fit the training data. It is to perform on data the model has never seen. A model that memorises its training set is like a student who memorised last year's exam answers: flawless on the practice test, lost on the real one.</p>
+
+  <figure style="border:1px solid #DCD7CC;background:#FFFDF8;padding:22px;margin:0 0 22px;break-inside:avoid">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:18px">
+      <span style="font:600 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.14em;text-transform:uppercase;color:#9A4A25">Figure 08</span>
+      <span style="font:400 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.1em;text-transform:uppercase;color:#8A867E">Reading loss curves</span>
+    </div>
+    <div class="figscroll"><svg viewBox="0 0 700 200" style="width:100%;height:auto;display:block" role="img" aria-label="Three loss curve patterns: underfitting, good fit, and overfitting">
+      <g font-family="IBM Plex Mono, monospace" font-size="8.5">
+        <g stroke="#DCD7CC" stroke-width="1" fill="none">
+          <path d="M40 30 L40 150 L216 150"></path>
+          <path d="M262 30 L262 150 L438 150"></path>
+          <path d="M484 30 L484 150 L660 150"></path>
+        </g>
+        <polyline points="40,50 70,46 110,44 160,43 216,43" stroke="#17667F" stroke-width="2" fill="none"></polyline>
+        <polyline points="40,58 70,55 110,53 160,52 216,52" stroke="#9A4A25" stroke-width="2" fill="none"></polyline>
+        <text x="40" y="170" fill="#1A1917" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600">Underfitting</text>
+        <text x="40" y="186" fill="#6B6862" font-family="IBM Plex Sans, sans-serif" font-size="10">Both flat and high → more capacity,</text>
+        <text x="40" y="198" fill="#6B6862" font-family="IBM Plex Sans, sans-serif" font-size="10">longer training, less regularization</text>
+
+        <polyline points="262,52 292,86 332,110 382,124 438,130" stroke="#17667F" stroke-width="2" fill="none"></polyline>
+        <polyline points="262,58 292,92 332,116 382,131 438,138" stroke="#9A4A25" stroke-width="2" fill="none"></polyline>
+        <text x="262" y="170" fill="#1A1917" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600">Healthy</text>
+        <text x="262" y="186" fill="#6B6862" font-family="IBM Plex Sans, sans-serif" font-size="10">Both fall, gap stays narrow.</text>
+        <text x="262" y="198" fill="#6B6862" font-family="IBM Plex Sans, sans-serif" font-size="10">Keep going until validation plateaus.</text>
+
+        <polyline points="484,52 514,84 554,104 604,116 660,122" stroke="#9A4A25" stroke-width="2" fill="none"></polyline>
+        <polyline points="484,58 514,88 548,96 590,74 626,58 660,44" stroke="#17667F" stroke-width="2" fill="none"></polyline>
+        <path d="M548 40 L548 150" stroke="#1A1917" stroke-width="1" stroke-dasharray="3 3" fill="none"></path>
+        <text x="552" y="38" fill="#1A1917" font-size="8">STOP HERE</text>
+        <text x="484" y="170" fill="#1A1917" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600">Overfitting</text>
+        <text x="484" y="186" fill="#6B6862" font-family="IBM Plex Sans, sans-serif" font-size="10">Training keeps falling, validation turns up.</text>
+        <text x="484" y="198" fill="#6B6862" font-family="IBM Plex Sans, sans-serif" font-size="10">Regularize, add dropout, or stop early.</text>
+
+        <g font-family="IBM Plex Sans, sans-serif" font-size="10">
+          <rect x="40" y="16" width="14" height="2.5" fill="#9A4A25"></rect><text x="60" y="21" fill="#6B6862">training loss</text>
+          <rect x="130" y="16" width="14" height="2.5" fill="#17667F"></rect><text x="150" y="21" fill="#6B6862">validation loss</text>
+        </g>
+      </g>
+    </svg></div>
+    <figcaption style="font:400 11px/1.5 'IBM Plex Sans',sans-serif;color:#6B6862;margin-top:16px;border-top:1px solid #EBE7DD;padding-top:10px">The single most useful plot in machine learning. The vertical distance between the two curves is the generalization gap; a widening gap means the model is learning the noise in the training set rather than the signal underneath it.</figcaption>
+  </figure>
+
+  <h3 style="font:600 17px/1.25 'IBM Plex Sans',sans-serif;letter-spacing:-0.01em;margin:0 0 10px">4.1 Splitting the data</h3>
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 14px">Three partitions, three jobs. <strong style="font-weight:600">Training</strong> updates the weights. <strong style="font-weight:600">Validation</strong> is where you tune hyperparameters and compare architectures. <strong style="font-weight:600">Test</strong> is touched once, at the end, to produce the number you report. Every time you make a decision based on the test set, you leak a little of it into the model and the number becomes less honest.</p>
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 14px">The theory assumes examples are <strong style="font-weight:600">i.i.d.</strong> — independently drawn from a distribution that does not change. Real data violates both halves routinely: user sessions are correlated, and fashion, language, and fraud tactics all drift.</p>
+  <div style="background:#F5F2EA;border-left:2px solid #9A4A25;padding:14px 18px;margin:0 0 22px;font:400 13px/1.65 'IBM Plex Sans',sans-serif;color:#2A2825;break-inside:avoid"><strong style="font-weight:600">Time series must split by time.</strong> Randomly shuffling a time series lets the model see Wednesday while predicting Tuesday. Validation scores look excellent and production performance collapses. Train on the past, test on the future — always.</div>
+
+  <h3 style="font:600 17px/1.25 'IBM Plex Sans',sans-serif;letter-spacing:-0.01em;margin:0 0 10px">4.2 Class imbalance</h3>
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 14px">When fraud is 0.1% of transactions, the gradient is dominated by the 99.9%. The standard remedy is a two-step move that is easy to get half-right and wrong: <strong style="font-weight:600">downsample then upweight</strong>.</p>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#DCD7CC;border:1px solid #DCD7CC;margin:0 0 14px;break-inside:avoid">
+    <div style="background:#FFFDF8;padding:16px 18px"><div style="font:500 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.12em;text-transform:uppercase;color:#8A867E;margin-bottom:8px">Step 1 — downsample</div><div style="font:400 12.5px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">Keep every minority example. Randomly discard 90% of the majority class. Training is faster and each batch actually contains positives to learn from.</div></div>
+    <div style="background:#FFFDF8;padding:16px 18px"><div style="font:500 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.12em;text-transform:uppercase;color:#8A867E;margin-bottom:8px">Step 2 — upweight</div><div style="font:400 12.5px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">Give each surviving majority example a weight of 10, since it now stands for ten. This restores the true base rate, so the model's calibrated probabilities stay meaningful.</div></div>
+  </div>
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 0">Skipping step 2 is the common error. You get a model that trains quickly, ranks well, and reports a 50% fraud rate on a 0.1% population — useless for anything that consumes the probability rather than the ranking.</p>
+</section>
+
+<section style="break-before:page;margin-top:56px">
+  <div style="display:flex;align-items:baseline;gap:16px;border-bottom:2px solid #1A1917;padding-bottom:10px;margin-bottom:24px">
+    <span style="font:600 11px/1 'IBM Plex Mono',monospace;letter-spacing:0.14em;color:#9A4A25">PART 05</span>
+    <h2 style="font:600 30px/1.1 'IBM Plex Sans',sans-serif;letter-spacing:-0.02em;margin:0">Deep learning</h2>
+  </div>
+
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 22px">Feature crosses let a linear model express interactions, but somebody has to decide which features to cross. Neural networks automate that search: hidden layers learn their own transformations of the input, and each successive layer builds on more abstract representations than the one below it.</p>
+
+  <figure style="border:1px solid #DCD7CC;background:#FFFDF8;padding:22px;margin:0 0 22px;break-inside:avoid">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:18px">
+      <span style="font:600 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.14em;text-transform:uppercase;color:#9A4A25">Figure 09</span>
+      <span style="font:400 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.1em;text-transform:uppercase;color:#8A867E">Anatomy of a feedforward network</span>
+    </div>
+    <div class="figscroll"><svg viewBox="0 0 700 260" style="width:100%;height:auto;display:block" role="img" aria-label="A feedforward neural network with input layer, two hidden layers and an output, plus a detail of one neuron">
+      <g font-family="IBM Plex Mono, monospace" font-size="8.5">
+        <g stroke="#C9C3B4" stroke-width="0.6" fill="none" opacity="0.85">
+          <path d="M76 60 L166 50 M76 60 L166 100 M76 60 L166 150 M76 60 L166 200"></path>
+          <path d="M76 110 L166 50 M76 110 L166 100 M76 110 L166 150 M76 110 L166 200"></path>
+          <path d="M76 160 L166 50 M76 160 L166 100 M76 160 L166 150 M76 160 L166 200"></path>
+          <path d="M76 210 L166 50 M76 210 L166 100 M76 210 L166 150 M76 210 L166 200"></path>
+          <path d="M166 50 L256 75 M166 50 L256 125 M166 50 L256 175 M166 100 L256 75 M166 100 L256 125 M166 100 L256 175"></path>
+          <path d="M166 150 L256 75 M166 150 L256 125 M166 150 L256 175 M166 200 L256 75 M166 200 L256 125 M166 200 L256 175"></path>
+          <path d="M256 75 L346 125 M256 125 L346 125 M256 175 L346 125"></path>
+        </g>
+        <g fill="#FAF8F3" stroke="#1A1917" stroke-width="1.2">
+          <circle cx="76" cy="60" r="11"></circle><circle cx="76" cy="110" r="11"></circle><circle cx="76" cy="160" r="11"></circle><circle cx="76" cy="210" r="11"></circle>
+        </g>
+        <g fill="#FAF8F3" stroke="#17667F" stroke-width="1.2">
+          <circle cx="166" cy="50" r="11"></circle><circle cx="166" cy="100" r="11"></circle><circle cx="166" cy="150" r="11"></circle><circle cx="166" cy="200" r="11"></circle>
+          <circle cx="256" cy="75" r="11"></circle><circle cx="256" cy="125" r="11"></circle><circle cx="256" cy="175" r="11"></circle>
+        </g>
+        <circle cx="346" cy="125" r="11" fill="#FAF8F3" stroke="#9A4A25" stroke-width="1.2"></circle>
+        <g fill="#6B6862" font-size="8" letter-spacing="0.8">
+          <text x="48" y="240">INPUT</text><text x="140" y="240">HIDDEN 1</text><text x="230" y="240">HIDDEN 2</text><text x="322" y="240">OUTPUT</text>
+        </g>
+        <g fill="#8A867E" font-family="IBM Plex Sans, sans-serif" font-size="9.5">
+          <text x="34" y="254">features</text><text x="128" y="254">edges, n-grams</text><text x="222" y="254">shapes, phrases</text><text x="318" y="254">y′</text>
+        </g>
+
+        <g stroke="#DCD7CC" stroke-width="1" fill="none"><path d="M392 24 L392 246"></path></g>
+        <text x="420" y="34" fill="#9A4A25" letter-spacing="1">INSIDE ONE NODE</text>
+        <g stroke="#1A1917" stroke-width="1" fill="#FAF8F3"><rect x="420" y="50" width="120" height="44"></rect></g>
+        <text x="432" y="70" fill="#1A1917" font-family="IBM Plex Sans, sans-serif" font-size="11" font-weight="600">1 · weighted sum</text>
+        <text x="432" y="86" fill="#17667F" font-size="10">z = b + Σ wᵢxᵢ</text>
+        <g stroke="#1A1917" stroke-width="1" fill="none"><path d="M480 94 L480 112 M476 106 L480 112 L484 106"></path></g>
+        <g stroke="#1A1917" stroke-width="1" fill="#FAF8F3"><rect x="420" y="112" width="120" height="44"></rect></g>
+        <text x="432" y="132" fill="#1A1917" font-family="IBM Plex Sans, sans-serif" font-size="11" font-weight="600">2 · activation</text>
+        <text x="432" y="148" fill="#9A4A25" font-size="10">a = f(z)</text>
+        <text x="420" y="180" fill="#6B6862" font-family="IBM Plex Sans, sans-serif" font-size="10">Step 1 alone is linear regression.</text>
+        <text x="420" y="194" fill="#6B6862" font-family="IBM Plex Sans, sans-serif" font-size="10">Without step 2, stacking a thousand</text>
+        <text x="420" y="208" fill="#6B6862" font-family="IBM Plex Sans, sans-serif" font-size="10">layers collapses algebraically back</text>
+        <text x="420" y="222" fill="#6B6862" font-family="IBM Plex Sans, sans-serif" font-size="10">into one linear model.</text>
+        <text x="420" y="242" fill="#17667F" font-family="IBM Plex Sans, sans-serif" font-size="10.5" font-weight="600">Non-linearity is the whole trick.</text>
+      </g>
+    </svg></div>
+    <figcaption style="font:400 11px/1.5 'IBM Plex Sans',sans-serif;color:#6B6862;margin-top:16px;border-top:1px solid #EBE7DD;padding-top:10px">Layer labels here are illustrative — real networks do not partition this cleanly, and what a given unit responds to is an empirical question, not an architectural guarantee.</figcaption>
+  </figure>
+
+  <h3 style="font:600 17px/1.25 'IBM Plex Sans',sans-serif;letter-spacing:-0.01em;margin:0 0 10px">5.1 Activation functions</h3>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:#DCD7CC;border:1px solid #DCD7CC;margin:0 0 22px;break-inside:avoid">
+    <div style="background:#FFFDF8;padding:16px 18px"><div style="font:600 13px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:5px">ReLU</div><div style="font:500 11.5px/1 'IBM Plex Mono',monospace;color:#17667F;margin-bottom:8px">max(0, x)</div><div style="font:400 12px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">The default for hidden layers. One comparison, no exponentials, and its gradient does not vanish on the positive side.</div></div>
+    <div style="background:#FFFDF8;padding:16px 18px"><div style="font:600 13px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:5px">Sigmoid</div><div style="font:500 11.5px/1 'IBM Plex Mono',monospace;color:#17667F;margin-bottom:8px">1/(1+e⁻ˣ)</div><div style="font:400 12px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">Right for a binary output layer. Wrong for deep hidden layers — its derivative is near zero at both tails, so gradients die on the way back.</div></div>
+    <div style="background:#FFFDF8;padding:16px 18px"><div style="font:600 13px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:5px">Tanh</div><div style="font:500 11.5px/1 'IBM Plex Mono',monospace;color:#17667F;margin-bottom:8px">(−1, 1)</div><div style="font:400 12px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">Zero-centred sigmoid. Better behaved than sigmoid in hidden layers, still saturating. Largely superseded by ReLU and its gated variants.</div></div>
+  </div>
+
+  <h3 style="font:600 17px/1.25 'IBM Plex Sans',sans-serif;letter-spacing:-0.01em;margin:0 0 10px">5.2 Backpropagation and how it breaks</h3>
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 16px">Training is a four-beat loop: forward pass produces a prediction, the loss function scores it, backpropagation applies the chain rule to compute how much each weight contributed to the error, and the optimizer steps every weight against its gradient. Repeat a few million times. Three failure modes account for most debugging time.</p>
+
+  <div class="tblscroll" style="border:1px solid #DCD7CC;margin:0 0 24px;break-inside:avoid">
+    <div style="background:#1A1917;color:#FAF8F3;display:grid;grid-template-columns:150px 1fr 200px;gap:1px;font:600 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.12em;text-transform:uppercase">
+      <div style="padding:9px 14px">Symptom</div><div style="padding:9px 14px">What is happening</div><div style="padding:9px 14px">Fix</div>
+    </div>
+    <div style="display:grid;grid-template-columns:150px 1fr 200px;gap:1px;background:#DCD7CC;border-top:1px solid #DCD7CC">
+      <div style="background:#FFFDF8;padding:13px 14px;font:600 12.5px/1.4 'IBM Plex Sans',sans-serif">Vanishing gradients</div>
+      <div style="background:#FFFDF8;padding:13px 14px;font:400 12px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">Gradients shrink multiplicatively as they propagate back through saturating activations. Lower layers stop updating and the network effectively becomes shallow.</div>
+      <div style="background:#FFFDF8;padding:13px 14px;font:400 12px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">ReLU activations; residual connections; normalization layers.</div>
+
+      <div style="background:#FFFDF8;padding:13px 14px;font:600 12.5px/1.4 'IBM Plex Sans',sans-serif">Exploding gradients</div>
+      <div style="background:#FFFDF8;padding:13px 14px;font:400 12px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">Gradients compound upward instead. Weights oscillate wildly and loss goes to <code style="font:500 11px/1 'IBM Plex Mono',monospace">NaN</code>, usually within a few hundred steps.</div>
+      <div style="background:#FFFDF8;padding:13px 14px;font:400 12px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">Gradient clipping; batch or layer normalization; lower learning rate.</div>
+
+      <div style="background:#FFFDF8;padding:13px 14px;font:600 12.5px/1.4 'IBM Plex Sans',sans-serif">Dead ReLU units</div>
+      <div style="background:#FFFDF8;padding:13px 14px;font:400 12px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">A large update pushes a unit's weighted sum permanently negative. Output is always 0, so its gradient is always 0, so it never recovers. Capacity silently disappears.</div>
+      <div style="background:#FFFDF8;padding:13px 14px;font:400 12px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">Lower the learning rate; use Leaky ReLU or GELU, which pass a small gradient below zero.</div>
+    </div>
+  </div>
+
+  <h3 style="font:600 17px/1.25 'IBM Plex Sans',sans-serif;letter-spacing:-0.01em;margin:0 0 10px">5.3 Embeddings</h3>
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 14px">One-hot vectors have two defects. They are enormous — a million movies means a million dimensions — and they are mutually orthogonal, so the model has no way to know that <em>Harry Potter</em> is more like <em>Star Wars</em> than like a cooking documentary. The dot product of any two distinct one-hot vectors is zero. Every item is equally different from every other item.</p>
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 16px">An embedding replaces that with a short dense vector of learned weights. Similarity becomes geometry: items that behave alike in the training task end up near each other in the space, and the model gets useful generalisation for free.</p>
+
+  <figure style="border:1px solid #DCD7CC;background:#FFFDF8;padding:22px;margin:0 0 20px;break-inside:avoid">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:18px">
+      <span style="font:600 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.14em;text-transform:uppercase;color:#9A4A25">Figure 10</span>
+      <span style="font:400 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.1em;text-transform:uppercase;color:#8A867E">Sparse to dense — and what the space encodes</span>
+    </div>
+    <div class="figscroll"><svg viewBox="0 0 700 220" style="width:100%;height:auto;display:block" role="img" aria-label="A sparse one-hot vector compressed into a dense embedding, and a two-dimensional embedding space showing clusters and a vector relationship">
+      <g font-family="IBM Plex Mono, monospace" font-size="8.5">
+        <text x="14" y="18" fill="#8A867E" letter-spacing="1">ONE-HOT · 1,000,000 DIMS</text>
+        <g stroke="#C9C3B4" stroke-width="1" fill="#FAF8F3">
+          <rect x="14" y="30" width="16" height="16"></rect><rect x="32" y="30" width="16" height="16"></rect>
+          <rect x="50" y="30" width="16" height="16" fill="#9A4A25" stroke="#9A4A25"></rect>
+          <rect x="68" y="30" width="16" height="16"></rect><rect x="86" y="30" width="16" height="16"></rect><rect x="104" y="30" width="16" height="16"></rect><rect x="122" y="30" width="16" height="16"></rect><rect x="140" y="30" width="16" height="16"></rect><rect x="158" y="30" width="16" height="16"></rect><rect x="176" y="30" width="16" height="16"></rect>
+        </g>
+        <text x="198" y="42" fill="#8A867E">… 999,990 more zeros</text>
+        <text x="14" y="60" fill="#6B6862" font-family="IBM Plex Sans, sans-serif" font-size="10">One 1. Everything else 0. No notion of similarity.</text>
+
+        <g stroke="#1A1917" stroke-width="1" fill="none"><path d="M100 72 L100 92 M96 86 L100 92 L104 86"></path></g>
+        <text x="110" y="86" fill="#17667F" font-size="8" letter-spacing="1">LEARNED LOOKUP TABLE</text>
+
+        <text x="14" y="112" fill="#8A867E" letter-spacing="1">EMBEDDING · 8 DIMS</text>
+        <g stroke="#17667F" stroke-width="1" fill="#FFFDF8">
+          <rect x="14" y="122" width="34" height="18"></rect><rect x="50" y="122" width="34" height="18"></rect><rect x="86" y="122" width="34" height="18"></rect><rect x="122" y="122" width="34" height="18"></rect><rect x="158" y="122" width="34" height="18"></rect><rect x="194" y="122" width="34" height="18"></rect><rect x="230" y="122" width="34" height="18"></rect><rect x="266" y="122" width="34" height="18"></rect>
+        </g>
+        <g fill="#17667F" font-size="8.5">
+          <text x="19" y="135">0.41</text><text x="55" y="135">−.22</text><text x="93" y="135">0.90</text><text x="129" y="135">0.07</text><text x="163" y="135">−.55</text><text x="201" y="135">0.31</text><text x="237" y="135">0.66</text><text x="271" y="135">−.10</text>
+        </g>
+        <text x="14" y="160" fill="#6B6862" font-family="IBM Plex Sans, sans-serif" font-size="10">Dense, small, and trained. Nearby vectors mean related items.</text>
+        <text x="14" y="178" fill="#1A1917" font-family="IBM Plex Sans, sans-serif" font-size="10.5" font-weight="600">Dimensions are not human concepts.</text>
+        <text x="14" y="192" fill="#6B6862" font-family="IBM Plex Sans, sans-serif" font-size="10">They are whatever compresses the training task best.</text>
+        <text x="14" y="210" fill="#6B6862" font-family="IBM Plex Sans, sans-serif" font-size="10">Visualise with PCA (global), t-SNE (local), or UMAP (both).</text>
+
+        <g stroke="#DCD7CC" stroke-width="1" fill="none"><path d="M340 14 L340 214"></path></g>
+        <g stroke="#DCD7CC" stroke-width="1" fill="none"><rect x="380 " y="24" width="300" height="180"></rect></g>
+        <g fill="#17667F">
+          <circle cx="430" cy="70" r="4"></circle><circle cx="452" cy="58" r="4"></circle><circle cx="446" cy="86" r="4"></circle><circle cx="470" cy="76" r="4"></circle>
+        </g>
+        <text x="418" y="44" fill="#17667F" font-size="9">FANTASY / SPACE OPERA</text>
+        <g fill="#9A4A25">
+          <circle cx="600" cy="160" r="4"></circle><circle cx="624" cy="148" r="4"></circle><circle cx="612" cy="178" r="4"></circle><circle cx="640" cy="170" r="4"></circle>
+        </g>
+        <text x="576" y="196" fill="#9A4A25" font-size="9">DOCUMENTARY / FACTUAL</text>
+        <g stroke="#1A1917" stroke-width="1" fill="none">
+          <path d="M410 136 L470 136 M464 132 L470 136 L464 140"></path>
+          <path d="M500 112 L560 112 M554 108 L560 112 L554 116"></path>
+        </g>
+        <g fill="#1A1917" font-size="8.5">
+          <text x="406" y="130">man</text><text x="466" y="130">king</text>
+          <text x="492" y="106">woman</text><text x="556" y="106">queen</text>
+        </g>
+        <text x="406" y="152" fill="#6B6862" font-size="8">SAME OFFSET = SAME LEARNED RELATION</text>
+      </g>
+    </svg></div>
+    <figcaption style="font:400 11px/1.5 'IBM Plex Sans',sans-serif;color:#6B6862;margin-top:16px;border-top:1px solid #EBE7DD;padding-top:10px">Embeddings are ordinary model parameters, learned by gradient descent like any other weight. Train a sentiment classifier and it must discover that "great" and "excellent" sit close together, because both push toward the same label. Word2Vec inverts the setup — the task is predicting neighbouring words, and the embeddings are the point rather than a byproduct.</figcaption>
+  </figure>
+</section>
+
+<section style="break-before:page;margin-top:56px">
+  <div style="display:flex;align-items:baseline;gap:16px;border-bottom:2px solid #1A1917;padding-bottom:10px;margin-bottom:24px">
+    <span style="font:600 11px/1 'IBM Plex Mono',monospace;letter-spacing:0.14em;color:#9A4A25">PART 06</span>
+    <h2 style="font:600 30px/1.1 'IBM Plex Sans',sans-serif;letter-spacing:-0.02em;margin:0">Language models</h2>
+  </div>
+
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 14px">A language model predicts the next token given the tokens before it. A <strong style="font-weight:600">token</strong> is the atomic unit of processing — a word, a subword fragment like <code style="font:500 12.5px/1 'IBM Plex Mono',monospace;background:#F0EDE4;padding:2px 5px;border-radius:2px">-ing</code>, or a single character. In English, one token averages roughly four characters, or about three-quarters of a word.</p>
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 22px">The lineage runs through three architectures. <strong style="font-weight:600">N-grams</strong> count sequences and look them up; they are cheap and blind past a few words. <strong style="font-weight:600">RNNs</strong> read token by token, carrying a hidden state, which extends context but suffers vanishing gradients over long passages. <strong style="font-weight:600">Transformers</strong> process the whole context at once and let every token attend to every other token directly.</p>
+
+  <figure style="border:1px solid #DCD7CC;background:#FFFDF8;padding:22px;margin:0 0 22px;break-inside:avoid">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:18px">
+      <span style="font:600 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.14em;text-transform:uppercase;color:#9A4A25">Figure 11</span>
+      <span style="font:400 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.1em;text-transform:uppercase;color:#8A867E">Self-attention resolving a pronoun</span>
+    </div>
+    <div class="figscroll"><svg viewBox="0 0 700 240" style="width:100%;height:auto;display:block" role="img" aria-label="Attention weights from the token it to other tokens in a sentence, with animal receiving the strongest weight">
+      <g font-family="IBM Plex Mono, monospace" font-size="8.5">
+        <g font-family="IBM Plex Sans, sans-serif" font-size="13" fill="#1A1917">
+          <text x="20" y="150">The</text><text x="62" y="150">animal</text><text x="132" y="150">didn't</text><text x="192" y="150">cross</text><text x="248" y="150">the</text><text x="284" y="150">street</text><text x="344" y="150">because</text><text x="424" y="150">it</text><text x="450" y="150">was</text><text x="490" y="150">too</text><text x="526" y="150">tired</text>
+        </g>
+        <rect x="60" y="134" width="60" height="22" fill="#17667F" opacity="0.18"></rect>
+        <rect x="422" y="134" width="20" height="22" fill="#9A4A25" opacity="0.22"></rect>
+        <path d="M430 130 C 420 74 130 62 90 130" stroke="#17667F" stroke-width="2.4" fill="none"></path>
+        <path d="M430 130 C 420 96 320 88 300 130" stroke="#17667F" stroke-width="1.1" opacity="0.55" fill="none"></path>
+        <path d="M430 130 C 428 104 546 100 542 130" stroke="#17667F" stroke-width="0.7" opacity="0.4" fill="none"></path>
+        <path d="M430 130 C 424 110 226 106 212 130" stroke="#17667F" stroke-width="0.6" opacity="0.3" fill="none"></path>
+        <text x="196" y="56" fill="#17667F" font-size="9" letter-spacing="1">ATTENTION WEIGHT 0.61 — "IT" RESOLVES TO "ANIMAL"</text>
+        <text x="20" y="182" fill="#6B6862" font-family="IBM Plex Sans, sans-serif" font-size="10.5">Line weight = attention score. Every token computes a query, a key and a value; the query–key dot</text>
+        <text x="20" y="197" fill="#6B6862" font-family="IBM Plex Sans, sans-serif" font-size="10.5">products, scaled and softmaxed, decide how much of each other token's value flows in.</text>
+        <text x="20" y="217" fill="#9A4A25" font-family="IBM Plex Sans, sans-serif" font-size="10.5" font-weight="600">Multi-head attention runs several of these in parallel: one head tracks syntax, another</text>
+        <text x="20" y="231" fill="#9A4A25" font-family="IBM Plex Sans, sans-serif" font-size="10.5" font-weight="600">coreference, another semantics — and stacked layers reason over earlier layers' output.</text>
+      </g>
+    </svg></div>
+    <figcaption style="font:400 11px/1.5 'IBM Plex Sans',sans-serif;color:#6B6862;margin-top:14px;border-top:1px solid #EBE7DD;padding-top:10px">Attention direction defines the model's job. <strong style="font-weight:600">Bidirectional</strong> attention sees the full sentence in both directions and suits understanding tasks (classification, retrieval). <strong style="font-weight:600">Unidirectional</strong> attention sees only preceding tokens, which is required for generation — you cannot condition on words you have not written yet.</figcaption>
+  </figure>
+
+  <h3 style="font:600 17px/1.25 'IBM Plex Sans',sans-serif;letter-spacing:-0.01em;margin:0 0 10px">6.1 What "the transformer" means in 2026</h3>
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 16px">The 2017 architecture is still recognisably the architecture, but almost every component has been swapped. It is worth knowing the current vocabulary, because model cards and papers assume it. <a href="https://mlq.ai/guides/llm-transformer-architecture/">Frontier models today are decoder-only transformers using RoPE positional encoding, SwiGLU feedforward blocks, RMSNorm, and either grouped-query or multi-head latent attention rather than the original defaults</a>.</p>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#DCD7CC;border:1px solid #DCD7CC;margin:0 0 20px;break-inside:avoid">
+    <div style="background:#FFFDF8;padding:16px 18px"><div style="font:600 13px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:6px">RoPE — rotary position embedding</div><div style="font:400 12px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">Position is injected by rotating query and key vectors rather than adding a fixed sinusoid to the input. It extrapolates to longer contexts than the original scheme and has become near-universal.</div></div>
+    <div style="background:#FFFDF8;padding:16px 18px"><div style="font:600 13px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:6px">GQA / MLA — cheaper KV cache</div><div style="font:400 12px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741"><a href="https://mlq.ai/guides/llm-transformer-architecture/">Grouped-query attention has several query heads share one key/value head, shrinking the cache by the group factor; multi-head latent attention compresses the KV representation into a low-rank latent and re-expands it per head</a>. Both attack memory, not FLOPs.</div></div>
+    <div style="background:#FFFDF8;padding:16px 18px"><div style="font:600 13px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:6px">MoE — mixture of experts</div><div style="font:400 12px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741"><a href="https://arxiv.org/pdf/2506.18349">Feedforward layers are replaced by many parallel expert networks plus a router, and each token activates only a subset</a>. Capacity scales without a proportional compute increase. It is now the default way to scale — though <a href="https://mlq.ai/guides/llm-transformer-architecture/">not universally better than a dense model</a>.</div></div>
+    <div style="background:#FFFDF8;padding:16px 18px"><div style="font:600 13px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:6px">FlashAttention — memory-aware kernels</div><div style="font:400 12px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">Attention is quadratic in sequence length, so long context is <a href="https://mlq.ai/guides/llm-transformer-architecture/">memory-bandwidth-bound before it is compute-bound. FlashAttention computes attention tile by tile in fast on-chip memory instead of materialising the full matrix</a>, which is much of why 128K–1M token contexts became routine.</div></div>
+  </div>
+
+  <div style="background:#F5F2EA;border-left:2px solid #17667F;padding:14px 18px;margin:0 0 24px;font:400 13px/1.65 'IBM Plex Sans',sans-serif;color:#2A2825;break-inside:avoid"><strong style="font-weight:600">The one cost model to remember.</strong> Attention is O(n²) in sequence length. Doubling the prompt roughly quadruples attention compute. Every technique above exists because of that exponent.</div>
+
+  <h3 style="font:600 17px/1.25 'IBM Plex Sans',sans-serif;letter-spacing:-0.01em;margin:0 0 10px">6.2 Training phases</h3>
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 16px"><strong style="font-weight:600">Pre-training</strong> is self-supervised: hide tokens in web-scale text and predict them. No human labels are required, which is what makes the scale possible, and grammar, facts, and a good deal of reasoning fall out of the objective. <strong style="font-weight:600">Instruction tuning</strong> then teaches the model to answer requests rather than merely continue text, and post-training alignment shapes behaviour further. Generation itself is repeated sampling: compute a distribution over the next token, pick one, append, repeat.</p>
+
+  <h3 style="font:600 17px/1.25 'IBM Plex Sans',sans-serif;letter-spacing:-0.01em;margin:0 0 10px">6.3 Adapting a model to your task</h3>
+  <div class="tblscroll" style="border:1px solid #DCD7CC;margin:0 0 22px;break-inside:avoid">
+    <div style="background:#1A1917;color:#FAF8F3;display:grid;grid-template-columns:170px 1fr 150px;gap:1px;font:600 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.12em;text-transform:uppercase">
+      <div style="padding:9px 14px">Method</div><div style="padding:9px 14px">What it changes</div><div style="padding:9px 14px">Cost</div>
+    </div>
+    <div style="display:grid;grid-template-columns:170px 1fr 150px;gap:1px;background:#DCD7CC;border-top:1px solid #DCD7CC">
+      <div style="background:#FFFDF8;padding:13px 14px;font:600 12.5px/1.4 'IBM Plex Sans',sans-serif">Prompt engineering</div>
+      <div style="background:#FFFDF8;padding:13px 14px;font:400 12px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">Nothing inside the model. Zero-shot asks directly; one-shot gives an example; few-shot establishes a pattern the model completes.</div>
+      <div style="background:#FFFDF8;padding:13px 14px;font:400 12px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">Free. Try first, always.</div>
+
+      <div style="background:#FFFDF8;padding:13px 14px;font:600 12.5px/1.4 'IBM Plex Sans',sans-serif">Parameter-efficient tuning</div>
+      <div style="background:#FFFDF8;padding:13px 14px;font:400 12px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">Freezes the base weights and trains a small set of adapter parameters. Captures most of the benefit of full fine-tuning on a specialised task.</div>
+      <div style="background:#FFFDF8;padding:13px 14px;font:400 12px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">Hours, one GPU.</div>
+
+      <div style="background:#FFFDF8;padding:13px 14px;font:600 12.5px/1.4 'IBM Plex Sans',sans-serif">Full fine-tuning</div>
+      <div style="background:#FFFDF8;padding:13px 14px;font:400 12px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">Updates every weight on your dataset. Highest ceiling, and it can degrade general capability if the tuning set is narrow.</div>
+      <div style="background:#FFFDF8;padding:13px 14px;font:400 12px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">Expensive; needs real data.</div>
+
+      <div style="background:#FFFDF8;padding:13px 14px;font:600 12.5px/1.4 'IBM Plex Sans',sans-serif">Distillation</div>
+      <div style="background:#FFFDF8;padding:13px 14px;font:400 12px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">A large teacher model labels data; a small student trains to imitate its outputs. Modest accuracy loss for a large reduction in serving cost and latency.</div>
+      <div style="background:#FFFDF8;padding:13px 14px;font:400 12px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">One-off training, cheap forever after.</div>
+    </div>
+  </div>
+
+  <h3 style="font:600 17px/1.25 'IBM Plex Sans',sans-serif;letter-spacing:-0.01em;margin:0 0 10px">6.4 The economics changed fast</h3>
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 16px">Any cost intuition formed before 2024 is wrong. Stanford's AI Index reports that <a href="https://hai.stanford.edu/assets/files/hai_ai-index-report-2025_chapter1_final.pdf">querying a model at GPT-3.5 level on the MMLU benchmark fell from $20.00 per million tokens in November 2022 to $0.07 by October 2024 — a more than 280-fold reduction in roughly eighteen months</a>. The same report notes that <a href="https://hai.stanford.edu/ai-index/2025-ai-index-report">hardware costs have been declining about 30% annually while energy efficiency improves about 40% per year, and open-weight models narrowed the gap to closed models from 8% to 1.7% on some benchmarks within a single year</a>.</p>
+
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:#DCD7CC;border:1px solid #DCD7CC;margin:0 0 16px;break-inside:avoid">
+    <div style="background:#FFFDF8;padding:16px 18px"><div style="font:600 28px/1 'IBM Plex Sans',sans-serif;color:#9A4A25;margin-bottom:8px">280×</div><div style="font:400 11.5px/1.55 'IBM Plex Sans',sans-serif;color:#4A4741">drop in inference cost for GPT-3.5-level quality, Nov 2022 → Oct 2024</div></div>
+    <div style="background:#FFFDF8;padding:16px 18px"><div style="font:600 28px/1 'IBM Plex Sans',sans-serif;color:#9A4A25;margin-bottom:8px">9–900×</div><div style="font:400 11.5px/1.55 'IBM Plex Sans',sans-serif;color:#4A4741">annual fall in LLM inference prices depending on the task, per Epoch AI's estimate cited in the same report</div></div>
+    <div style="background:#FFFDF8;padding:16px 18px"><div style="font:600 28px/1 'IBM Plex Sans',sans-serif;color:#9A4A25;margin-bottom:8px">5 mo</div><div style="font:400 11.5px/1.55 'IBM Plex Sans',sans-serif;color:#4A4741">doubling period for training compute; datasets double roughly every eight months</div></div>
+  </div>
+  <p style="font:400 12px/1.6 'IBM Plex Sans',sans-serif;color:#6B6862;margin:0 0 24px;padding-left:14px;border-left:2px solid #DCD7CC">Read these as direction and magnitude, not as current prices. They describe a window ending in late 2024 and are measured against one benchmark; costs for frontier-level capability have not fallen the same way. Training the largest models still runs into nine figures.</p>
+
+  <h3 style="font:600 17px/1.25 'IBM Plex Sans',sans-serif;letter-spacing:-0.01em;margin:0 0 10px">6.5 Known failure modes</h3>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:#DCD7CC;border:1px solid #DCD7CC;margin:0 0 0;break-inside:avoid">
+    <div style="background:#FFFDF8;padding:16px 18px"><div style="font:600 13px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:6px">Hallucination</div><div style="font:400 12px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">Fluent, confident, wrong. The objective rewards plausible continuations, not true ones. Ground outputs in retrieved sources and verify anything load-bearing.</div></div>
+    <div style="background:#FFFDF8;padding:16px 18px"><div style="font:600 13px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:6px">Inherited bias</div><div style="font:400 12px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">Training corpora are internet text and carry its skews. The model reproduces them and, at scale, amplifies them.</div></div>
+    <div style="background:#FFFDF8;padding:16px 18px"><div style="font:600 13px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:6px">Cost at length</div><div style="font:400 12px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">The O(n²) exponent means long-context features get expensive faster than product managers expect. Budget in tokens.</div></div>
+  </div>
+</section>
+
+<section style="break-before:page;margin-top:56px">
+  <div style="display:flex;align-items:baseline;gap:16px;border-bottom:2px solid #1A1917;padding-bottom:10px;margin-bottom:24px">
+    <span style="font:600 11px/1 'IBM Plex Mono',monospace;letter-spacing:0.14em;color:#9A4A25">PART 07</span>
+    <h2 style="font:600 30px/1.1 'IBM Plex Sans',sans-serif;letter-spacing:-0.02em;margin:0">Production</h2>
+  </div>
+
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 22px">Two independent axes govern how a model runs in the world: when it learns, and when it predicts. Getting these two decisions right determines cost, latency, and how quickly the system rots.</p>
+
+  <figure style="border:1px solid #DCD7CC;background:#FFFDF8;padding:22px;margin:0 0 22px;break-inside:avoid">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:18px">
+      <span style="font:600 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.14em;text-transform:uppercase;color:#9A4A25">Figure 12</span>
+      <span style="font:400 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.1em;text-transform:uppercase;color:#8A867E">Training × inference — four operating points</span>
+    </div>
+    <div class="tblscroll"><div style="display:grid;grid-template-columns:120px 1fr 1fr;gap:1px;background:#DCD7CC;border:1px solid #DCD7CC">
+      <div style="background:#F5F2EA"></div>
+      <div style="background:#F5F2EA;padding:10px 14px;font:600 9px/1.3 'IBM Plex Mono',monospace;letter-spacing:0.1em;text-transform:uppercase;color:#6B6862">Static inference — precomputed &amp; cached</div>
+      <div style="background:#F5F2EA;padding:10px 14px;font:600 9px/1.3 'IBM Plex Mono',monospace;letter-spacing:0.1em;text-transform:uppercase;color:#6B6862">Dynamic inference — computed on request</div>
+
+      <div style="background:#F5F2EA;padding:16px 14px;font:600 9px/1.4 'IBM Plex Mono',monospace;letter-spacing:0.1em;text-transform:uppercase;color:#6B6862">Static training<br><span style="font-weight:400;text-transform:none;letter-spacing:0;font-size:9.5px">trained once on a snapshot</span></div>
+      <div style="background:#FFFDF8;padding:15px">
+        <div style="font:600 12.5px/1.35 'IBM Plex Sans',sans-serif;margin-bottom:6px;color:#17667F">Simplest possible system</div>
+        <div style="font:400 11.5px/1.55 'IBM Plex Sans',sans-serif;color:#4A4741">Batch scoring nightly into a key-value store. Millisecond lookups, every prediction inspectable before release. Fails on new users and items that were not in the batch.</div>
+        <div style="font:500 9px/1.4 'IBM Plex Mono',monospace;color:#8A867E;margin-top:8px">CHURN SCORES · PRODUCT RECS · CREDIT TIERS</div>
+      </div>
+      <div style="background:#FFFDF8;padding:15px">
+        <div style="font:600 12.5px/1.35 'IBM Plex Sans',sans-serif;margin-bottom:6px;color:#17667F">The common default</div>
+        <div style="font:400 11.5px/1.55 'IBM Plex Sans',sans-serif;color:#4A4741">Retrain on a schedule, serve live. Handles unseen inputs; you pay inference latency and compute on every request. Needs autoscaling serving infrastructure.</div>
+        <div style="font:500 9px/1.4 'IBM Plex Mono',monospace;color:#8A867E;margin-top:8px">SPAM · SEARCH RANKING · MOST APIS</div>
+      </div>
+
+      <div style="background:#F5F2EA;padding:16px 14px;font:600 9px/1.4 'IBM Plex Mono',monospace;letter-spacing:0.1em;text-transform:uppercase;color:#6B6862">Dynamic training<br><span style="font-weight:400;text-transform:none;letter-spacing:0;font-size:9.5px">updated continuously</span></div>
+      <div style="background:#FFFDF8;padding:15px">
+        <div style="font:600 12.5px/1.35 'IBM Plex Sans',sans-serif;margin-bottom:6px;color:#9A4A25">Rarely worth it</div>
+        <div style="font:400 11.5px/1.55 'IBM Plex Sans',sans-serif;color:#4A4741">Fresh weights feeding a stale cache. You pay the complexity of online training and discard most of its benefit.</div>
+        <div style="font:500 9px/1.4 'IBM Plex Mono',monospace;color:#8A867E;margin-top:8px">USUALLY AN ACCIDENT</div>
+      </div>
+      <div style="background:#FFFDF8;padding:15px">
+        <div style="font:600 12.5px/1.35 'IBM Plex Sans',sans-serif;margin-bottom:6px;color:#9A4A25">Maximum freshness, maximum risk</div>
+        <div style="font:400 11.5px/1.55 'IBM Plex Sans',sans-serif;color:#4A4741">Adapts to trends within minutes. A poisoned or malformed stream corrupts the live model just as fast. Demands data quarantine, monitoring, and instant rollback.</div>
+        <div style="font:500 9px/1.4 'IBM Plex Mono',monospace;color:#8A867E;margin-top:8px">AD BIDDING · TRADING · TRENDING FEEDS</div>
+      </div>
+    </div></div>
+    <figcaption style="font:400 11px/1.5 'IBM Plex Sans',sans-serif;color:#6B6862;margin-top:16px;border-top:1px solid #EBE7DD;padding-top:10px">Start in the top-left and move only when a concrete requirement forces you. Every step toward the bottom-right buys freshness with operational complexity, and the complexity is permanent.</figcaption>
+  </figure>
+
+  <h3 style="font:600 17px/1.25 'IBM Plex Sans',sans-serif;letter-spacing:-0.01em;margin:0 0 10px">7.1 Training–serving skew</h3>
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 14px">The most expensive bug in production ML is also the most boring: the features computed at serving time do not match the ones computed at training time. Training runs in a Python job over warehouse tables; serving runs in a JVM service over API payloads. Two implementations of "days since signup" drift apart, and offline metrics stop predicting online behaviour.</p>
+  <div style="background:#F5F2EA;border-left:2px solid #9A4A25;padding:14px 18px;margin:0 0 24px;font:400 13px/1.65 'IBM Plex Sans',sans-serif;color:#2A2825;break-inside:avoid"><strong style="font-weight:600">The fix is architectural, not vigilance.</strong> Share one implementation of feature computation across both paths — a transform library invoked by both, or a feature store that serves the same values offline and online. Anything relying on two teams keeping two codebases in sync will fail eventually.</div>
+
+  <h3 style="font:600 17px/1.25 'IBM Plex Sans',sans-serif;letter-spacing:-0.01em;margin:0 0 10px">7.2 Shipping safely</h3>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:#DCD7CC;border:1px solid #DCD7CC;margin:0 0 22px;break-inside:avoid">
+    <div style="background:#FFFDF8;padding:16px 18px"><div style="font:500 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.12em;text-transform:uppercase;color:#8A867E;margin-bottom:8px">Stage 1</div><div style="font:600 13px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:6px">Shadow mode</div><div style="font:400 12px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">The new model scores real traffic in parallel with the old one. Users see only the old output; the new predictions are logged. Catches crashes, latency regressions, and wild outliers at zero user risk.</div></div>
+    <div style="background:#FFFDF8;padding:16px 18px"><div style="font:500 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.12em;text-transform:uppercase;color:#8A867E;margin-bottom:8px">Stage 2</div><div style="font:600 13px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:6px">Canary</div><div style="font:400 12px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">Route 1–5% of live traffic to the new model. Watch error rate, latency, and prediction distribution. Ramp up only while the numbers hold; roll back instantly if they do not.</div></div>
+    <div style="background:#FFFDF8;padding:16px 18px"><div style="font:500 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.12em;text-transform:uppercase;color:#8A867E;margin-bottom:8px">Stage 3</div><div style="font:600 13px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:6px">A/B test</div><div style="font:400 12px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">Split traffic into control and experiment and compare <em>business</em> metrics — conversion, retention, revenue. This is the only stage that answers whether the model is actually better.</div></div>
+  </div>
+
+  <h3 style="font:600 17px/1.25 'IBM Plex Sans',sans-serif;letter-spacing:-0.01em;margin:0 0 10px">7.3 Monitoring</h3>
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 16px">A model's accuracy is not a constant; it is a reading taken at a moment in time. Four things need continuous instrumentation, and they fail in different ways.</p>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#DCD7CC;border:1px solid #DCD7CC;margin:0 0 22px;break-inside:avoid">
+    <div style="background:#FFFDF8;padding:15px 18px"><div style="font:600 12.5px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:5px">System metrics</div><div style="font:400 11.5px/1.55 'IBM Plex Sans',sans-serif;color:#4A4741">Latency percentiles, error rate, memory, throughput. Ordinary service health, and the only signals most teams start with.</div></div>
+    <div style="background:#FFFDF8;padding:15px 18px"><div style="font:600 12.5px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:5px">Data drift</div><div style="font:400 11.5px/1.55 'IBM Plex Sans',sans-serif;color:#4A4741">The input distribution moves. Average user age was 20–30, now it is 50–60. The model still runs; it is just answering a different question than it was trained on.</div></div>
+    <div style="background:#FFFDF8;padding:15px 18px"><div style="font:600 12.5px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:5px">Concept drift</div><div style="font:400 11.5px/1.55 'IBM Plex Sans',sans-serif;color:#4A4741">The relationship between input and label moves. Inputs look normal, but what counts as fraud has changed. Harder to detect and more damaging.</div></div>
+    <div style="background:#FFFDF8;padding:15px 18px"><div style="font:600 12.5px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:5px">Prediction bias</div><div style="font:400 11.5px/1.55 'IBM Plex Sans',sans-serif;color:#4A4741">Mean prediction pulling away from the mean observed label over time. Cheap to compute, needs no labels in real time, and often the earliest warning available.</div></div>
+  </div>
+
+  <h3 style="font:600 17px/1.25 'IBM Plex Sans',sans-serif;letter-spacing:-0.01em;margin:0 0 10px">7.4 The MLOps stack</h3>
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 14px">Ordinary CI/CD manages one artifact: code. ML systems have three — code, data, and models — and each versions independently. <a href="https://kodekloud.com/blog/top-mlops-tools/">MLOps tools add experiment tracking, model registries, feature stores, drift monitoring, and retraining orchestration on top of the DevOps foundation rather than replacing it</a>. A conventional pipeline has no idea what to do with a 4GB model file or a drift alert.</p>
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 16px">The landscape has consolidated. <a href="https://www.kernshell.com/best-practices-for-scalable-machine-learning-deployment/">One 2026 survey characterises the choice as no longer between hundreds of point solutions but between integrated platforms and best-of-breed stacks</a>, with the common enterprise pattern being a managed cloud platform for infrastructure plus open-source components for portability. Treat any specific tool list as a snapshot; the categories are what persist.</p>
+
+  <div style="border:1px solid #DCD7CC;margin:0 0 16px;break-inside:avoid">
+    <div style="background:#1A1917;color:#FAF8F3;font:600 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.14em;text-transform:uppercase;padding:9px 16px">Six categories, and what breaks without them</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1px;background:#DCD7CC">
+      <div style="background:#FFFDF8;padding:14px 16px"><div style="font:600 12.5px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:5px">Experiment tracking</div><div style="font:400 11.5px/1.55 'IBM Plex Sans',sans-serif;color:#4A4741">Hyperparameters, metrics, code version, environment. Without it nobody can say why last quarter's model was better.</div><div style="font:400 9px/1.4 'IBM Plex Mono',monospace;color:#8A867E;margin-top:7px">MLFLOW · W&amp;B</div></div>
+      <div style="background:#FFFDF8;padding:14px 16px"><div style="font:600 12.5px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:5px">Model registry</div><div style="font:400 11.5px/1.55 'IBM Plex Sans',sans-serif;color:#4A4741">Versioned artifacts with approval and lineage. The audit trail regulators ask for.</div><div style="font:400 9px/1.4 'IBM Plex Mono',monospace;color:#8A867E;margin-top:7px">MLFLOW · HF HUB</div></div>
+      <div style="background:#FFFDF8;padding:14px 16px"><div style="font:600 12.5px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:5px">Feature store</div><div style="font:400 11.5px/1.55 'IBM Plex Sans',sans-serif;color:#4A4741">One definition of each feature, served offline and online. The structural answer to training–serving skew.</div><div style="font:400 9px/1.4 'IBM Plex Mono',monospace;color:#8A867E;margin-top:7px">FEAST · TECTON</div></div>
+      <div style="background:#FFFDF8;padding:14px 16px"><div style="font:600 12.5px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:5px">Orchestration</div><div style="font:400 11.5px/1.55 'IBM Plex Sans',sans-serif;color:#4A4741">Scheduled, reproducible pipelines. Turns "someone reran the notebook" into a versioned job.</div><div style="font:400 9px/1.4 'IBM Plex Mono',monospace;color:#8A867E;margin-top:7px">AIRFLOW · KUBEFLOW</div></div>
+      <div style="background:#FFFDF8;padding:14px 16px"><div style="font:600 12.5px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:5px">Serving</div><div style="font:400 11.5px/1.55 'IBM Plex Sans',sans-serif;color:#4A4741">Model as an API, with autoscaling and batching. Where latency budgets are won or lost.</div><div style="font:400 9px/1.4 'IBM Plex Mono',monospace;color:#8A867E;margin-top:7px">KSERVE · TRITON</div></div>
+      <div style="background:#FFFDF8;padding:14px 16px"><div style="font:600 12.5px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:5px">Monitoring</div><div style="font:400 11.5px/1.55 'IBM Plex Sans',sans-serif;color:#4A4741">Drift and quality alerts wired to a retraining trigger or a human.</div><div style="font:400 9px/1.4 'IBM Plex Mono',monospace;color:#8A867E;margin-top:7px">EVIDENTLY · ARIZE</div></div>
+    </div>
+  </div>
+  <p style="font:400 12px/1.6 'IBM Plex Sans',sans-serif;color:#6B6862;margin:0 0 24px;padding-left:14px;border-left:2px solid #DCD7CC">Tool names are illustrative examples drawn from 2026 landscape surveys, not endorsements. A first production model needs perhaps two of these six; adding the rest before you have a model in production is a way of avoiding the model.</p>
+
+  <h3 style="font:600 17px/1.25 'IBM Plex Sans',sans-serif;letter-spacing:-0.01em;margin:0 0 10px">7.5 AutoML</h3>
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 16px">AutoML automates algorithm selection, hyperparameter search, and much of the feature engineering. Its most underrated use is as a smoke test: point it at your dataset before writing any modelling code. If AutoML cannot find signal, the problem is almost certainly the data, and you have saved weeks.</p>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#DCD7CC;border:1px solid #DCD7CC;margin:0 0 0;break-inside:avoid">
+    <div style="background:#FFFDF8;padding:16px 18px"><div style="font:500 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.12em;text-transform:uppercase;color:#17667F;margin-bottom:9px">Reach for it when</div><div style="font:400 12px/1.7 'IBM Plex Sans',sans-serif;color:#4A4741">You need a competent baseline fast · you want to know whether the data has signal at all · you want honest feature-importance rankings · the team has no dedicated ML engineer · standard best practices matter more than a custom architecture</div></div>
+    <div style="background:#FFFDF8;padding:16px 18px"><div style="font:500 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.12em;text-transform:uppercase;color:#9A4A25;margin-bottom:9px">Avoid it when</div><div style="font:400 12px/1.7 'IBM Plex Sans',sans-serif;color:#4A4741">You need state-of-the-art performance · you need to explain the architecture to an auditor · you need a custom loss or training loop · you need bit-exact reproducibility — reruns are stochastic and may not converge on the same model</div></div>
+  </div>
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:16px 0 0">One trap worth naming: AutoML guesses column semantics, and its guesses can be confidently wrong. Postal codes are numbers but must be treated as categorical — left as continuous, the model will earnestly compute averages of ZIP codes.</p>
+</section>
+
+<section style="break-before:page;margin-top:56px">
+  <div style="display:flex;align-items:baseline;gap:16px;border-bottom:2px solid #1A1917;padding-bottom:10px;margin-bottom:24px">
+    <span style="font:600 11px/1 'IBM Plex Mono',monospace;letter-spacing:0.14em;color:#9A4A25">PART 08</span>
+    <h2 style="font:600 30px/1.1 'IBM Plex Sans',sans-serif;letter-spacing:-0.02em;margin:0">Fairness &amp; practice</h2>
+  </div>
+
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 22px">Models are not neutral. They learn from records of human decisions, and human decisions carry bias. A model trained on that record does not merely inherit the bias — it applies it consistently, at scale, with the authority of arithmetic.</p>
+
+  <h3 style="font:600 17px/1.25 'IBM Plex Sans',sans-serif;letter-spacing:-0.01em;margin:0 0 10px">8.1 Where bias enters</h3>
+  <div style="border:1px solid #DCD7CC;margin:0 0 22px;break-inside:avoid">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#DCD7CC">
+      <div style="background:#FFFDF8;padding:15px 18px"><div style="font:600 12.5px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:5px">Reporting bias</div><div style="font:400 11.5px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">Recorded frequency ≠ real frequency. People review books they loved or hated, rarely ones they found fine — so a sentiment model trained on reviews concludes readers are permanently polarised.</div></div>
+      <div style="background:#FFFDF8;padding:15px 18px"><div style="font:600 12.5px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:5px">Selection bias</div><div style="font:400 11.5px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">Who ends up in the dataset. <strong style="font-weight:600">Coverage</strong>: training population ≠ serving population. <strong style="font-weight:600">Non-response</strong>: the people who opted out differ systematically. <strong style="font-weight:600">Sampling</strong>: the randomisation was broken.</div></div>
+      <div style="background:#FFFDF8;padding:15px 18px"><div style="font:600 12.5px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:5px">Automation bias</div><div style="font:400 11.5px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">Humans defer to the machine over their own evidence. An inspector sees the defect, the vision system says clean, the part ships. Designing for override is not enough if nobody overrides.</div></div>
+      <div style="background:#FFFDF8;padding:15px 18px"><div style="font:600 12.5px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:5px">Group attribution bias</div><div style="font:400 11.5px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">Generalising an individual to their whole group. In-group favouritism on one side; out-group homogeneity — "they are all the same" — on the other.</div></div>
+      <div style="background:#FFFDF8;padding:15px 18px"><div style="font:600 12.5px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:5px">Implicit bias</div><div style="font:400 11.5px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">Stereotypes encoded in the source material. Stock photography associates "doctor" with men and "nurse" with women; a model trained on it repeats the association as if it were a fact about the world.</div></div>
+      <div style="background:#FFFDF8;padding:15px 18px"><div style="font:600 12.5px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:5px">Proxy variables</div><div style="font:400 11.5px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">The reason deleting the sensitive column does not work. ZIP code proxied race under residential segregation; browsing history proxies age and gender. Redaction removes your visibility into the bias, not the bias.</div></div>
+    </div>
+  </div>
+
+  <h3 style="font:600 17px/1.25 'IBM Plex Sans',sans-serif;letter-spacing:-0.01em;margin:0 0 10px">8.2 Three definitions of fair</h3>
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 16px">Fairness is not one metric. It is a family of mutually incompatible definitions, and choosing between them is a policy decision that should be made explicitly, in writing, before the model ships.</p>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:#DCD7CC;border:1px solid #DCD7CC;margin:0 0 22px;break-inside:avoid">
+    <div style="background:#FFFDF8;padding:16px 18px">
+      <div style="font:600 13px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:6px">Demographic parity</div>
+      <div style="font:500 10.5px/1.4 'IBM Plex Mono',monospace;color:#17667F;margin-bottom:9px">P(ŷ=1|A) = P(ŷ=1|B)</div>
+      <div style="font:400 11.5px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">Equal acceptance rates across groups, regardless of ground truth. Counters historical exclusion. Ignores the distinction between qualified and unqualified applicants entirely.</div>
+    </div>
+    <div style="background:#FFFDF8;padding:16px 18px">
+      <div style="font:600 13px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:6px">Equality of opportunity</div>
+      <div style="font:500 10.5px/1.4 'IBM Plex Mono',monospace;color:#17667F;margin-bottom:9px">P(ŷ=1|y=1,A) = P(ŷ=1|y=1,B)</div>
+      <div style="font:400 11.5px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">Equal true positive rates among those who actually qualify. Rewards merit as recorded. Says nothing about why one group had fewer qualified members to begin with.</div>
+    </div>
+    <div style="background:#FFFDF8;padding:16px 18px">
+      <div style="font:600 13px/1.3 'IBM Plex Sans',sans-serif;margin-bottom:6px">Counterfactual fairness</div>
+      <div style="font:500 10.5px/1.4 'IBM Plex Mono',monospace;color:#17667F;margin-bottom:9px">same person, other group</div>
+      <div style="font:400 11.5px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">Would this individual get the same decision if their demographic changed and nothing else did? Conceptually the cleanest; requires a causal model of the domain, which is rarely available.</div>
+    </div>
+  </div>
+
+  <div style="background:#F5F2EA;border-left:2px solid #9A4A25;padding:14px 18px;margin:0 0 22px;font:400 13px/1.65 'IBM Plex Sans',sans-serif;color:#2A2825;break-inside:avoid"><strong style="font-weight:600">Always evaluate on slices.</strong> A model at 99% global accuracy can be at 0% on a minority subgroup and the aggregate will never show it. Break every metric out by every group you can define, and look at the worst cell rather than the mean.</div>
+
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 24px">Mitigation is possible at three points. <strong style="font-weight:600">Pre-processing</strong> reweights or resamples the training data. <strong style="font-weight:600">In-processing</strong> adds a fairness penalty to the loss function. <strong style="font-weight:600">Post-processing</strong> applies different decision thresholds per group. Each has legal and ethical implications that vary by jurisdiction and domain — this is a conversation to have with counsel, not a hyperparameter to tune quietly.</p>
+
+  <h3 style="font:600 17px/1.25 'IBM Plex Sans',sans-serif;letter-spacing:-0.01em;margin:0 0 10px">8.3 Running the project</h3>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#DCD7CC;border:1px solid #DCD7CC;margin:0 0 20px;break-inside:avoid">
+    <div style="background:#FFFDF8;padding:16px 18px">
+      <div style="font:500 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.12em;text-transform:uppercase;color:#8A867E;margin-bottom:10px">Who is on the team</div>
+      <div style="font:400 12px/1.75 'IBM Plex Sans',sans-serif;color:#4A4741"><strong style="font-weight:600;color:#1A1917">Data engineers</strong> — ingestion, storage, cleaning pipelines<br><strong style="font-weight:600;color:#1A1917">Data scientists</strong> — analysis, features, experimentation<br><strong style="font-weight:600;color:#1A1917">ML engineers</strong> — the bridge; prototype to production<br><strong style="font-weight:600;color:#1A1917">Software engineers</strong> — serving, integration, reliability<br><strong style="font-weight:600;color:#1A1917">Domain experts</strong> — whether the model's logic is sane<br><strong style="font-weight:600;color:#1A1917">Legal &amp; compliance</strong> — PII, GDPR, HIPAA, sector rules</div>
+    </div>
+    <div style="background:#FFFDF8;padding:16px 18px">
+      <div style="font:500 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.12em;text-transform:uppercase;color:#8A867E;margin-bottom:10px">Answer before writing code</div>
+      <div style="font:400 12px/1.75 'IBM Plex Sans',sans-serif;color:#4A4741"><strong style="font-weight:600;color:#1A1917">Data</strong> — does it exist, is it labelled, can we legally use it?<br><strong style="font-weight:600;color:#1A1917">Signal</strong> — is there predictable structure, or is this noise?<br><strong style="font-weight:600;color:#1A1917">Latency</strong> — real-time, or is a nightly batch acceptable?<br><strong style="font-weight:600;color:#1A1917">Baseline</strong> — what does the simple heuristic score?<br><strong style="font-weight:600;color:#1A1917">Failure cost</strong> — what does a false positive cost? A false negative?<br><strong style="font-weight:600;color:#1A1917">Fallback</strong> — what happens when confidence is low?</div>
+    </div>
+  </div>
+
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 22px">Keep the two layers of metrics separate and connected. The <strong style="font-weight:600">business metric</strong> is what the project exists for — revenue, retention, cost avoided. The <strong style="font-weight:600">model metric</strong> is a technical proxy for it — AUC, recall, RMSE. Improvements in the proxy are supposed to move the real thing, and often do not. Check the link continuously rather than assuming it.</p>
+
+  <div class="tblscroll" style="border:1px solid #DCD7CC;margin:0 0 24px;break-inside:avoid">
+    <div style="background:#1A1917;color:#FAF8F3;display:grid;grid-template-columns:110px 1fr 1fr;gap:1px;font:600 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.12em;text-transform:uppercase">
+      <div style="padding:9px 14px"></div><div style="padding:9px 14px">Experimentation</div><div style="padding:9px 14px">Production</div>
+    </div>
+    <div style="display:grid;grid-template-columns:110px 1fr 1fr;gap:1px;background:#DCD7CC;border-top:1px solid #DCD7CC;font:400 12px/1.6 'IBM Plex Sans',sans-serif">
+      <div style="background:#F5F2EA;padding:11px 14px;font:600 11px/1.4 'IBM Plex Mono',monospace;color:#6B6862">GOAL</div><div style="background:#FFFDF8;padding:11px 14px;color:#4A4741">Find an architecture that works</div><div style="background:#FFFDF8;padding:11px 14px;color:#4A4741">Reliability and scale</div>
+      <div style="background:#F5F2EA;padding:11px 14px;font:600 11px/1.4 'IBM Plex Mono',monospace;color:#6B6862">CODE</div><div style="background:#FFFDF8;padding:11px 14px;color:#4A4741">Notebooks — messy, iterative, disposable</div><div style="background:#FFFDF8;padding:11px 14px;color:#4A4741">Modular packages, tested, reviewed</div>
+      <div style="background:#F5F2EA;padding:11px 14px;font:600 11px/1.4 'IBM Plex Mono',monospace;color:#6B6862">DATA</div><div style="background:#FFFDF8;padding:11px 14px;color:#4A4741">Static snapshots and CSVs</div><div style="background:#FFFDF8;padding:11px 14px;color:#4A4741">Live streams and automated loads</div>
+      <div style="background:#F5F2EA;padding:11px 14px;font:600 11px/1.4 'IBM Plex Mono',monospace;color:#6B6862">FOCUS</div><div style="background:#FFFDF8;padding:11px 14px;color:#4A4741">Maximise accuracy</div><div style="background:#FFFDF8;padding:11px 14px;color:#4A4741">Minimise latency and drift</div>
+    </div>
+  </div>
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 0">The transition between those columns is where most projects stall. Two properties make it survivable: <strong style="font-weight:600">reproducibility</strong> — the model can be rebuilt from code with no manual steps — and <strong style="font-weight:600">metadata tracking</strong> — you can name exactly which dataset version produced which model version.</p>
+</section>
+
+<section style="break-before:page;margin-top:56px">
+  <div style="display:flex;align-items:baseline;gap:16px;border-bottom:2px solid #1A1917;padding-bottom:10px;margin-bottom:24px">
+    <span style="font:600 11px/1 'IBM Plex Mono',monospace;letter-spacing:0.14em;color:#9A4A25">APPENDIX A</span>
+    <h2 style="font:600 30px/1.1 'IBM Plex Sans',sans-serif;letter-spacing:-0.02em;margin:0">When it goes wrong</h2>
+  </div>
+  <p style="font:400 14.5px/1.7 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 22px">Three well-documented failures, each mapping onto a section of this guide. None of them was caused by a bad algorithm.</p>
+
+  <div style="border:1px solid #DCD7CC;background:#FFFDF8;padding:20px 22px;margin:0 0 18px;break-inside:avoid">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px">
+      <span style="font:600 15px/1.2 'IBM Plex Sans',sans-serif">Zillow Offers — a model that assumed tomorrow resembles yesterday</span>
+      <span style="font:500 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.1em;text-transform:uppercase;color:#9A4A25">2021</span>
+    </div>
+    <p style="font:400 13px/1.65 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 10px">Zillow used its Zestimate valuation model to buy homes directly at scale. <a href="https://towardsdatascience.com/when-ai-goes-astray-high-profile-machine-learning-mishaps-in-the-real-world-26bd58692195/">The system misjudged future home values and made repeated above-market offers, particularly amid the price volatility of the pandemic period</a>. <a href="https://aijourn.com/the-dangers-of-ai-model-drift-lessons-to-be-learned-from-the-case-of-zillow-offers/">One account puts the overvaluation of homes purchased in Q3 and Q4 2021 at more than $500 million, against announced Q3 losses of $304 million</a>; the business was wound down and roughly a quarter of staff were let go.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+      <span style="font:500 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.08em;text-transform:uppercase;background:#F0EDE4;color:#6B6862;padding:6px 9px">§4.1 i.i.d. violated</span>
+      <span style="font:500 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.08em;text-transform:uppercase;background:#F0EDE4;color:#6B6862;padding:6px 9px">§7.3 concept drift</span>
+      <span style="font:500 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.08em;text-transform:uppercase;background:#F0EDE4;color:#6B6862;padding:6px 9px">§8.3 failure cost</span>
+    </div>
+    <p style="font:400 12px/1.6 'IBM Plex Sans',sans-serif;color:#6B6862;margin:12px 0 0;padding-top:10px;border-top:1px solid #EBE7DD"><strong style="font-weight:600;color:#1A1917">Lesson.</strong> A model trained on a rising market encodes "prices rise" as a fact. <a href="https://aijourn.com/the-dangers-of-ai-model-drift-lessons-to-be-learned-from-the-case-of-zillow-offers/">Commentators argue that tracking model accuracy and input distributions would have surfaced the cooling market in time to reweight toward recent data</a>. Monitoring is not optional overhead; here it was the whole product.</p>
+  </div>
+
+  <div style="border:1px solid #DCD7CC;background:#FFFDF8;padding:20px 22px;margin:0 0 18px;break-inside:avoid">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px">
+      <span style="font:600 15px/1.2 'IBM Plex Sans',sans-serif">Amazon's recruiting tool — bias laundered through a proxy</span>
+      <span style="font:500 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.1em;text-transform:uppercase;color:#9A4A25">2014–2018</span>
+    </div>
+    <p style="font:400 13px/1.65 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 10px">A model was trained to rank candidates using a decade of resumes submitted to a workforce that was <a href="https://www.cangrade.com/blog/hr-strategy/hiring-bias-gone-wrong-amazon-recruiting-case-study/">disproportionately male</a>. <a href="https://towardsdatascience.com/when-ai-goes-astray-high-profile-machine-learning-mishaps-in-the-real-world-26bd58692195/">The system exhibited bias against female applicants</a>; reporting at the time described it <a href="https://www.cangrade.com/blog/hr-strategy/hiring-bias-gone-wrong-amazon-recruiting-case-study/">penalising resumes containing the word "women's"</a>. The project was scrapped.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+      <span style="font:500 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.08em;text-transform:uppercase;background:#F0EDE4;color:#6B6862;padding:6px 9px">§8.1 selection bias</span>
+      <span style="font:500 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.08em;text-transform:uppercase;background:#F0EDE4;color:#6B6862;padding:6px 9px">§8.1 proxy variables</span>
+      <span style="font:500 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.08em;text-transform:uppercase;background:#F0EDE4;color:#6B6862;padding:6px 9px">§8.2 slice evaluation</span>
+    </div>
+    <p style="font:400 12px/1.6 'IBM Plex Sans',sans-serif;color:#6B6862;margin:12px 0 0;padding-top:10px;border-top:1px solid #EBE7DD"><strong style="font-weight:600;color:#1A1917">Lesson.</strong> The label was "was hired", and past hiring was skewed. No gender feature was needed: language on a resume proxied it perfectly well. Interrogate what your label actually records before you optimise for it.</p>
+  </div>
+
+  <div style="border:1px solid #DCD7CC;background:#FFFDF8;padding:20px 22px;margin:0 0 0;break-inside:avoid">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px">
+      <span style="font:600 15px/1.2 'IBM Plex Sans',sans-serif">The general pattern</span>
+      <span style="font:500 9px/1 'IBM Plex Mono',monospace;letter-spacing:0.1em;text-transform:uppercase;color:#9A4A25">Survey</span>
+    </div>
+    <p style="font:400 13px/1.65 'IBM Plex Sans',sans-serif;color:#2A2825;margin:0 0 10px">A 2025 review of AI project failures groups the recurring causes into a short list: <a href="https://www.pertamapartners.com/insights/ai-project-failure-case-studies">bias in historical data, overpromising capability, insufficient testing and validation, lack of human oversight, and no mechanism to detect model degradation</a>. The same review argues for <a href="https://www.pertamapartners.com/insights/ai-project-failure-case-studies">tiered governance — light process for low-risk applications, phased rollout and bias checks for medium risk, and external audit and appeal mechanisms for high-stakes domains like lending, hiring, and healthcare</a>.</p>
+    <p style="font:400 12px/1.6 'IBM Plex Sans',sans-serif;color:#6B6862;margin:12px 0 0;padding-top:10px;border-top:1px solid #EBE7DD"><strong style="font-weight:600;color:#1A1917">Note on sourcing.</strong> These are secondary accounts and consultancy retrospectives, not company post-mortems; the loss figures in particular come from press coverage and vary between sources. Treat the mechanisms as well-established and the exact numbers as approximate.</p>
+  </div>
+</section>
+
+<section style="break-before:page;margin-top:56px">
+  <div style="display:flex;align-items:baseline;gap:16px;border-bottom:2px solid #1A1917;padding-bottom:10px;margin-bottom:24px">
+    <span style="font:600 11px/1 'IBM Plex Mono',monospace;letter-spacing:0.14em;color:#9A4A25">APPENDIX B</span>
+    <h2 style="font:600 30px/1.1 'IBM Plex Sans',sans-serif;letter-spacing:-0.02em;margin:0">Glossary</h2>
+  </div>
+  <div style="column-count:2;column-gap:32px;font:400 12px/1.6 'IBM Plex Sans',sans-serif;color:#4A4741">
+    <p style="margin:0 0 9px;break-inside:avoid"><strong style="font-weight:600;color:#1A1917">Activation function</strong> — the non-linear step inside a neuron. Without one, a deep network collapses into a single linear model.</p>
+    <p style="margin:0 0 9px;break-inside:avoid"><strong style="font-weight:600;color:#1A1917">AUC</strong> — area under the ROC curve. The probability the model ranks a random positive above a random negative.</p>
+    <p style="margin:0 0 9px;break-inside:avoid"><strong style="font-weight:600;color:#1A1917">Backpropagation</strong> — the chain rule applied backwards through a network to attribute error to each weight.</p>
+    <p style="margin:0 0 9px;break-inside:avoid"><strong style="font-weight:600;color:#1A1917">Bagging</strong> — training many models on bootstrapped samples and averaging them. The basis of random forests.</p>
+    <p style="margin:0 0 9px;break-inside:avoid"><strong style="font-weight:600;color:#1A1917">Binning</strong> — converting a continuous feature into discrete buckets so a linear model can fit a non-monotonic curve.</p>
+    <p style="margin:0 0 9px;break-inside:avoid"><strong style="font-weight:600;color:#1A1917">Boosting</strong> — training models sequentially, each correcting the residual error of the ensemble so far.</p>
+    <p style="margin:0 0 9px;break-inside:avoid"><strong style="font-weight:600;color:#1A1917">Calibration</strong> — post-processing predicted probabilities so they match observed frequencies.</p>
+    <p style="margin:0 0 9px;break-inside:avoid"><strong style="font-weight:600;color:#1A1917">Candidate sampling</strong> — approximating softmax by scoring the true class plus a random sample of negatives.</p>
+    <p style="margin:0 0 9px;break-inside:avoid"><strong style="font-weight:600;color:#1A1917">Concept drift</strong> — the input-to-label relationship changes over time, even when inputs look unchanged.</p>
+    <p style="margin:0 0 9px;break-inside:avoid"><strong style="font-weight:600;color:#1A1917">Data drift</strong> — the input distribution itself moves away from the training distribution.</p>
+    <p style="margin:0 0 9px;break-inside:avoid"><strong style="font-weight:600;color:#1A1917">Distillation</strong> — training a small student model to imitate a large teacher's outputs.</p>
+    <p style="margin:0 0 9px;break-inside:avoid"><strong style="font-weight:600;color:#1A1917">Embedding</strong> — a learned dense vector representing a discrete item, where geometric proximity encodes similarity.</p>
+    <p style="margin:0 0 9px;break-inside:avoid"><strong style="font-weight:600;color:#1A1917">Epoch</strong> — one full pass over the training dataset.</p>
+    <p style="margin:0 0 9px;break-inside:avoid"><strong style="font-weight:600;color:#1A1917">Feature cross</strong> — a synthetic feature formed by multiplying two others; a logical AND for one-hot inputs.</p>
+    <p style="margin:0 0 9px;break-inside:avoid"><strong style="font-weight:600;color:#1A1917">Feature store</strong> — shared infrastructure serving the same feature definitions to training and serving.</p>
+    <p style="margin:0 0 9px;break-inside:avoid"><strong style="font-weight:600;color:#1A1917">Generalization gap</strong> — the distance between training loss and validation loss.</p>
+    <p style="margin:0 0 9px;break-inside:avoid"><strong style="font-weight:600;color:#1A1917">Gradient descent</strong> — iteratively adjusting weights in the direction that most reduces loss.</p>
+    <p style="margin:0 0 9px;break-inside:avoid"><strong style="font-weight:600;color:#1A1917">Hashing trick</strong> — mapping high-cardinality categories into a fixed number of buckets via a hash function.</p>
+    <p style="margin:0 0 9px;break-inside:avoid"><strong style="font-weight:600;color:#1A1917">Hyperparameter</strong> — a setting chosen before training (learning rate, depth, λ), not learned from data.</p>
+    <p style="margin:0 0 9px;break-inside:avoid"><strong style="font-weight:600;color:#1A1917">i.i.d.</strong> — independent and identically distributed; the assumption real data usually violates.</p>
+    <p style="margin:0 0 9px;break-inside:avoid"><strong style="font-weight:600;color:#1A1917">Inference</strong> — using a trained model to produce predictions.</p>
+    <p style="margin:0 0 9px;break-inside:avoid"><strong style="font-weight:600;color:#1A1917">KV cache</strong> — stored key and value tensors that let a transformer avoid recomputing attention over prior tokens.</p>
+    <p style="margin:0 0 9px;break-inside:avoid"><strong style="font-weight:600;color:#1A1917">Log loss</strong> — binary cross-entropy; the loss function for probabilistic classification.</p>
+    <p style="margin:0 0 9px;break-inside:avoid"><strong style="font-weight:600;color:#1A1917">Logits</strong> — raw pre-activation scores, before sigmoid or softmax.</p>
+    <p style="margin:0 0 9px;break-inside:avoid"><strong style="font-weight:600;color:#1A1917">Mixture of experts</strong> — replacing feedforward layers with many experts plus a router that activates a subset per token.</p>
+    <p style="margin:0 0 9px;break-inside:avoid"><strong style="font-weight:600;color:#1A1917">One-hot encoding</strong> — representing a category as a vector of zeros with a single one.</p>
+    <p style="margin:0 0 9px;break-inside:avoid"><strong style="font-weight:600;color:#1A1917">OOV</strong> — out-of-vocabulary; a value seen at serving time that never appeared in training.</p>
+    <p style="margin:0 0 9px;break-inside:avoid"><strong style="font-weight:600;color:#1A1917">Overfitting</strong> — fitting noise in the training set at the expense of performance on new data.</p>
+    <p style="margin:0 0 9px;break-inside:avoid"><strong style="font-weight:600;color:#1A1917">Precision</strong> — of everything predicted positive, the fraction that truly was.</p>
+    <p style="margin:0 0 9px;break-inside:avoid"><strong style="font-weight:600;color:#1A1917">Recall</strong> — of everything truly positive, the fraction found.</p>
+    <p style="margin:0 0 9px;break-inside:avoid"><strong style="font-weight:600;color:#1A1917">Regularization</strong> — penalising model complexity to improve generalization. L1 zeroes weights; L2 shrinks them.</p>
+    <p style="margin:0 0 9px;break-inside:avoid"><strong style="font-weight:600;color:#1A1917">RoPE</strong> — rotary position embedding; encodes token position by rotating query and key vectors.</p>
+    <p style="margin:0 0 9px;break-inside:avoid"><strong style="font-weight:600;color:#1A1917">Sigmoid</strong> — the S-curve mapping any real number to (0, 1).</p>
+    <p style="margin:0 0 9px;break-inside:avoid"><strong style="font-weight:600;color:#1A1917">Silhouette score</strong> — a clustering quality measure from −1 to +1 combining cohesion and separation.</p>
+    <p style="margin:0 0 9px;break-inside:avoid"><strong style="font-weight:600;color:#1A1917">Softmax</strong> — normalises a vector of scores into a probability distribution summing to 1.</p>
+    <p style="margin:0 0 9px;break-inside:avoid"><strong style="font-weight:600;color:#1A1917">Sparse vector</strong> — a vector that is mostly zeros, stored by index rather than in full.</p>
+    <p style="margin:0 0 9px;break-inside:avoid"><strong style="font-weight:600;color:#1A1917">Threshold</strong> — the probability cutoff converting a score into a decision.</p>
+    <p style="margin:0 0 9px;break-inside:avoid"><strong style="font-weight:600;color:#1A1917">Token</strong> — the atomic unit of text processing; roughly four English characters.</p>
+    <p style="margin:0 0 9px;break-inside:avoid"><strong style="font-weight:600;color:#1A1917">Training–serving skew</strong> — features computed differently in training and production.</p>
+    <p style="margin:0 0 9px;break-inside:avoid"><strong style="font-weight:600;color:#1A1917">Upweighting</strong> — assigning higher loss weight to examples to compensate for downsampling.</p>
+  </div>
+</section>
+
+<section style="break-before:page;margin-top:56px">
+  <div style="display:flex;align-items:baseline;gap:16px;border-bottom:2px solid #1A1917;padding-bottom:10px;margin-bottom:20px">
+    <span style="font:600 11px/1 'IBM Plex Mono',monospace;letter-spacing:0.14em;color:#9A4A25">APPENDIX C</span>
+    <h2 style="font:600 30px/1.1 'IBM Plex Sans',sans-serif;letter-spacing:-0.02em;margin:0">Sources</h2>
+  </div>
+  <p style="font:400 13px/1.65 'IBM Plex Sans',sans-serif;color:#4A4741;margin:0 0 22px;max-width:44em">Foundational material — logistic regression, classification metrics, generalization, embeddings, production systems, fairness — follows the structure of the Google Machine Learning Crash Course, per the supplied notes. The sources below were consulted for the research-expanded sections and are linked inline where used. Retrieved August 2026.</p>
+
+  <div style="display:grid;gap:1px;background:#DCD7CC;border:1px solid #DCD7CC">
+    <div style="background:#FFFDF8;padding:13px 16px">
+      <div style="font:600 12.5px/1.4 'IBM Plex Sans',sans-serif;margin-bottom:3px">Stanford HAI — <em>AI Index Report 2025</em>, Chapter 1: Research &amp; Development</div>
+      <div style="font:400 11px/1.5 'IBM Plex Sans',sans-serif;color:#6B6862;margin-bottom:5px">Primary source for inference-cost decline, hardware and efficiency trends, compute doubling times. Data through end of 2024.</div>
+      <a href="https://hai.stanford.edu/assets/files/hai_ai-index-report-2025_chapter1_final.pdf" style="font:400 10px/1.4 'IBM Plex Mono',monospace;word-break:break-all">hai.stanford.edu/assets/files/hai_ai-index-report-2025_chapter1_final.pdf</a>
+    </div>
+    <div style="background:#FFFDF8;padding:13px 16px">
+      <div style="font:600 12.5px/1.4 'IBM Plex Sans',sans-serif;margin-bottom:3px">Stanford HAI — <em>2025 AI Index Report</em> (top-line findings)</div>
+      <div style="font:400 11px/1.5 'IBM Plex Sans',sans-serif;color:#6B6862;margin-bottom:5px">Open-weight versus closed-model performance gap; hardware cost and energy efficiency trends.</div>
+      <a href="https://hai.stanford.edu/ai-index/2025-ai-index-report" style="font:400 10px/1.4 'IBM Plex Mono',monospace;word-break:break-all">hai.stanford.edu/ai-index/2025-ai-index-report</a>
+    </div>
+    <div style="background:#FFFDF8;padding:13px 16px">
+      <div style="font:600 12.5px/1.4 'IBM Plex Sans',sans-serif;margin-bottom:3px">MLQ — <em>Understanding Transformers and the Architecture of LLMs</em></div>
+      <div style="font:400 11px/1.5 'IBM Plex Sans',sans-serif;color:#6B6862;margin-bottom:5px">Modern transformer components: RoPE, SwiGLU, RMSNorm, GQA and MLA, FlashAttention, long-context behaviour. Secondary source; corroborated against the primary papers below.</div>
+      <a href="https://mlq.ai/guides/llm-transformer-architecture/" style="font:400 10px/1.4 'IBM Plex Mono',monospace;word-break:break-all">mlq.ai/guides/llm-transformer-architecture/</a>
+    </div>
+    <div style="background:#FFFDF8;padding:13px 16px">
+      <div style="font:600 12.5px/1.4 'IBM Plex Sans',sans-serif;margin-bottom:3px">arXiv 2506.18349 — <em>SlimMoE: Structured Compression of Large MoE Models</em></div>
+      <div style="font:400 11px/1.5 'IBM Plex Sans',sans-serif;color:#6B6862;margin-bottom:5px">Definition of the mixture-of-experts layer and sparse activation. Used for the MoE background statement only.</div>
+      <a href="https://arxiv.org/pdf/2506.18349" style="font:400 10px/1.4 'IBM Plex Mono',monospace;word-break:break-all">arxiv.org/pdf/2506.18349</a>
+    </div>
+    <div style="background:#FFFDF8;padding:13px 16px">
+      <div style="font:600 12.5px/1.4 'IBM Plex Sans',sans-serif;margin-bottom:3px">arXiv 2209.12309 — <em>Feature Encodings for Gradient Boosting with Automunge</em></div>
+      <div style="font:400 11px/1.5 'IBM Plex Sans',sans-serif;color:#6B6862;margin-bottom:5px">Survey of gradient boosting versus neural architectures on tabular data, and the tuning-sensitivity tradeoff against random forests.</div>
+      <a href="https://arxiv.org/pdf/2209.12309" style="font:400 10px/1.4 'IBM Plex Mono',monospace;word-break:break-all">arxiv.org/pdf/2209.12309</a>
+    </div>
+    <div style="background:#FFFDF8;padding:13px 16px">
+      <div style="font:600 12.5px/1.4 'IBM Plex Sans',sans-serif;margin-bottom:3px">Technology Networks — <em>Random Forests, XGBoost and Gradient Boosting in Biological Data Analysis</em> (2026)</div>
+      <div style="font:400 11px/1.5 'IBM Plex Sans',sans-serif;color:#6B6862;margin-bottom:5px">Hyperparameter sensitivity comparison; notes that tuning gains are dataset-dependent and XGBoost is not universally strongest.</div>
+      <a href="https://www.technologynetworks.com/tn/articles/random-forests-xgboost-and-gradient-boosting-in-biological-data-analysis-414517" style="font:400 10px/1.4 'IBM Plex Mono',monospace;word-break:break-all">technologynetworks.com/tn/articles/random-forests-xgboost-and-gradient-boosting-in-biological-data-analysis-414517</a>
+    </div>
+    <div style="background:#FFFDF8;padding:13px 16px">
+      <div style="font:600 12.5px/1.4 'IBM Plex Sans',sans-serif;margin-bottom:3px">Xoriant — <em>Gradient Boosting in ML: XGBoost vs LightGBM vs Random Forest</em></div>
+      <div style="font:400 11px/1.5 'IBM Plex Sans',sans-serif;color:#6B6862;margin-bottom:5px">XGBoost implementation specifics: second-order gradients, learned missing-value direction, parallel split evaluation.</div>
+      <a href="https://www.xoriant.com/blog/gradient-boosting-in-machine-learning-xgboost-lightgbm-random-forest-explained" style="font:400 10px/1.4 'IBM Plex Mono',monospace;word-break:break-all">xoriant.com/blog/gradient-boosting-in-machine-learning-xgboost-lightgbm-random-forest-explained</a>
+    </div>
+    <div style="background:#FFFDF8;padding:13px 16px">
+      <div style="font:600 12.5px/1.4 'IBM Plex Sans',sans-serif;margin-bottom:3px">Pepe Berba — <em>Understanding HDBSCAN and Density-Based Clustering</em></div>
+      <div style="font:400 11px/1.5 'IBM Plex Sans',sans-serif;color:#6B6862;margin-bottom:5px">The silhouette-favours-round-clusters caveat, demonstrated on the sklearn moons dataset.</div>
+      <a href="https://pberba.github.io/stats/2020/01/17/hdbscan/" style="font:400 10px/1.4 'IBM Plex Mono',monospace;word-break:break-all">pberba.github.io/stats/2020/01/17/hdbscan/</a>
+    </div>
+    <div style="background:#FFFDF8;padding:13px 16px">
+      <div style="font:600 12.5px/1.4 'IBM Plex Sans',sans-serif;margin-bottom:3px">KodeKloud — <em>Top MLOps Tools in 2026</em>; Kernshell — <em>MLOps in 2026</em></div>
+      <div style="font:400 11px/1.5 'IBM Plex Sans',sans-serif;color:#6B6862;margin-bottom:5px">Category framing of the MLOps stack and the consolidation from point solutions to platforms. Vendor-adjacent content; used for taxonomy, not for tool rankings.</div>
+      <a href="https://kodekloud.com/blog/top-mlops-tools/" style="font:400 10px/1.4 'IBM Plex Mono',monospace;word-break:break-all">kodekloud.com/blog/top-mlops-tools/</a>
+    </div>
+    <div style="background:#FFFDF8;padding:13px 16px">
+      <div style="font:600 12.5px/1.4 'IBM Plex Sans',sans-serif;margin-bottom:3px">Towards Data Science — <em>When AI Goes Astray</em>; The AI Journal — <em>The Dangers of AI Model Drift</em>; Cangrade — <em>Amazon Recruiting Case Study</em>; Pertama Partners — <em>15 AI Project Failures</em></div>
+      <div style="font:400 11px/1.5 'IBM Plex Sans',sans-serif;color:#6B6862;margin-bottom:5px">Appendix A case studies. All secondary reporting; loss figures differ between accounts and should be treated as approximate.</div>
+      <a href="https://towardsdatascience.com/when-ai-goes-astray-high-profile-machine-learning-mishaps-in-the-real-world-26bd58692195/" style="font:400 10px/1.4 'IBM Plex Mono',monospace;word-break:break-all">towardsdatascience.com/when-ai-goes-astray-high-profile-machine-learning-mishaps-in-the-real-world</a>
+    </div>
+  </div>
+
+  <div style="border-top:1px solid #1A1917;margin-top:26px;padding-top:12px;font:400 11px/1.6 'IBM Plex Sans',sans-serif;color:#6B6862">
+    <strong style="font-weight:600;color:#1A1917">On confidence.</strong> Mathematical content (loss functions, metric definitions, worked arithmetic) is verifiable and stable. Architectural claims about current frontier models reflect published descriptions as of mid-2026 and move quickly. Cost figures describe a specific measured window and one benchmark; do not read them as current pricing. Where a claim rests on a single secondary source, it is marked as such above.
+  </div>
+</section>
+</div>
+</body>
+</html>
